@@ -1,11 +1,16 @@
 {
   "name": "minerador-de-ofertas",
   "version": "1.0.0",
+  "private": true,
   "description": "Minerador de Ofertas Low-Ticket - Inteligência competitiva Direct Response, engenharia reversa de funis e prototipagem em 1 clique.",
   "type": "module",
   "main": "minerador.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "scan": "node minerador.js scan",
+    "scan:sim": "node minerador.js scan --simulate",
     "status": "node minerador.js status",
     "top10": "node minerador.js top10",
     "upsell": "node minerador.js upsell",

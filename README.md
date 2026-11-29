@@ -9,6 +9,7 @@ Os protótipos gerados são salvos externamente em `../ofertas-low-ticket/01-inc
 ## 📁 Arquitetura (`src/`)
 
 - `src/scrapers/meta_spy.js`: Varredura na Meta Ad Library via Dorks (`src/config/dorks.json`) e Apify.
+- `src/config/paths.js`: Resolve `VAULT_DIR` e centraliza os caminhos do cofre de dados.
 - `src/analytics/scale_analyzer.js`: Consolidação por Landing Page e cálculo do Escala Score (0–100).
 - `src/analytics/url_verifier.js`: Portão HTTP 200 OK para descartar links mortos.
 - `src/analytics/upsell_finder.js`: Mapeamento de esteira oculta (CT Logs `crt.sh`, scripts de checkout, fuzzing de rotas OTO/Upsell) e cálculo de AOV/LTV.
@@ -17,7 +18,7 @@ Os protótipos gerados são salvos externamente em `../ofertas-low-ticket/01-inc
 - `src/analytics/maturity_tracker.js`: Régua de maturidade (Incubação / Sweet Spot / Escala Consolidada) e Top 10 Leaderboard.
 - `src/notifications/whatsapp_service.js`: Envio duplo via Meta Cloud API (Hero Section + Dossiê completo).
 - `src/automations/modelar_pipeline.js`: Prototipagem em 1 clique usando `src/templates/master_template.html` + 3 criativos + deploy opcional no Bitbucket.
-- `src/database/store.js`: Persistência histórica em `src/data/offers_vault.json`.
+- `src/database/store.js`: Persistência histórica no cofre externo (`VAULT_DIR`, padrão `../minerador-data/offers_vault.json`).
 
 ---
 
@@ -29,6 +30,9 @@ A partir de `G:\Meu Drive\01_PROJETOS\minerador-de-ofertas`:
 # 1. Varrer novas ofertas na Meta Ad Library (use --simulate para testar sem gastar Apify)
 node minerador.js scan
 npm run scan
+
+# Varrer com a base fixa de ofertas, sem chamar a Meta Ad Library
+npm run scan:sim
 
 # 2. Consultar o Top 10 Leaderboard com maturidade e recomendação
 node minerador.js top10
