@@ -8,6 +8,7 @@ import { TrafficIntelligence } from '../analytics/traffic_intelligence.js';
 import { YouTubeMindReader } from '../analytics/youtube_mind_reader.js';
 import { UpsellFinder } from '../analytics/upsell_finder.js';
 import { verifyUrlIsLive } from '../analytics/url_verifier.js';
+import { estimateEconomics } from '../analytics/economics.js';
 import { OffersStore } from '../database/store.js';
 import { WhatsAppService } from '../notifications/whatsapp_service.js';
 import { geoLabel, normalizeGeo } from '../config/geo.js';
@@ -105,7 +106,9 @@ export class MetaSpyEngine {
 
     for (const offer of analyzedOffers) {
       if (simulate) {
-        offer.linkVerified = false;
+        // No modo simulado não há verificação HTTP real: fica como "desconhecida",
+        // não como "morta", para não reprovar o gate artificialmente.
+        offer.linkVerified = null;
         liveOffers.push(offer);
         continue;
       }
@@ -141,6 +144,10 @@ export class MetaSpyEngine {
       offer.trafficMetrics = directResponseTraffic;
       offer.mindReaderData = mindReaderData;
       offer.upsellIntelligence = upsellData;
+      offer.economics = estimateEconomics(
+        { ...offer, trafficMetrics: directResponseTraffic, upsellIntelligence: upsellData },
+        offerMarket
+      );
     }
 
     // 4. Salva no banco de dados com histórico diário

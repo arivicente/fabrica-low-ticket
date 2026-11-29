@@ -41,6 +41,11 @@ export class TrafficIntelligence {
       dailyVisitorsEstimated: `${dailyVisitorsMin.toLocaleString('pt-BR')} - ${dailyVisitorsMax.toLocaleString('pt-BR')} cliques/dia`,
       monthlyTrafficEstimated: `${monthlyTrafficMin.toLocaleString('pt-BR')} - ${monthlyTrafficMax.toLocaleString('pt-BR')} visitas/mês`,
       dailySpendUsdEstimated: Math.round(dailySpendUsdMin),
+      dailySpendMinLocal: dailySpendMin,
+      dailySpendMaxLocal: dailySpendMax,
+      dailyVisitorsMin,
+      dailyVisitorsMax,
+      cpc: avgCpc,
       scaleTier,
       directResponseConfidence: diasAtivo >= 20 && totalAds >= 10 ? 'MUITO ALTA (Provada)' : 'MÉDIA (Em Aceleração)'
     };

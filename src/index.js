@@ -100,13 +100,26 @@ async function main() {
         console.log('Nenhuma oferta qualificada ainda. Execute: node minerador.js scan');
       } else {
         top10.forEach((o, i) => {
-          console.log(`\nRANK #${i + 1} | [${o.maturity.stage}] | Score: ${o.escalaScore}/100`);
+          const q = o.qualification;
+          console.log(`\nRANK #${i + 1} | [${q.tier}] ${o.maturity.stage} | Score: ${q.score}/100 (Escala ${o.escalaScore}/100)`);
           console.log(`🌐 Domínio: ${o.domain} | Ticket: ${o.metrics.ticketEstimado} (${o.metrics.ticketCategoria || 'Low-Ticket'})`);
           console.log(`⏱️ Longevidade: ${o.metrics.diasAtivoMax} dias | 📈 Ads Ativos: ${o.metrics.totalAdsAtivos}`);
           if (o.upsellIntelligence) {
             console.log(`🛒 Esteira Oculta: AOV Estimado: ${o.upsellIntelligence.projectedAOV} | LTV Máx: ${o.upsellIntelligence.maxLTVEstimated} (${o.upsellIntelligence.funnelHealthTier})`);
           }
+          if (o.economics) {
+            const be = o.economics.breakEvenConversion === null
+              ? 'n/d'
+              : `${(o.economics.breakEvenConversion * 100).toFixed(2)}%`;
+            console.log(`💰 Economia: ${o.economics.verdict} | ROAS ${o.economics.roas}x | break-even ${be}`);
+          }
           console.log(`🚦 Ad Spend Diário: ${o.trafficMetrics?.dailySpendEstimated || 'Sob Análise'}`);
+          if (o.cluster && o.cluster.size > 1) {
+            console.log(`🪞 Espelhos agrupados: ${o.cluster.size} domínios (${o.cluster.mirrors.slice(0, 3).join(', ')})`);
+          }
+          if (q.reasons.length > 0) {
+            console.log(`📋 ${q.reasons.join(' | ')}`);
+          }
           console.log(`🎯 Ação Recomendada: ${o.maturity.recommendedAction}`);
           console.log(`👉 Para testar e modelar: node minerador.js modelar ${o.id}`);
         });
@@ -131,6 +144,9 @@ async function main() {
           console.log(`💵 Ticket: ${o.metrics.ticketEstimado} (${o.metrics.ticketCategoria || 'Low-Ticket'})`);
           if (o.upsellIntelligence) {
             console.log(`🛒 Esteira Oculta: AOV: ${o.upsellIntelligence.projectedAOV} | LTV Máx: ${o.upsellIntelligence.maxLTVEstimated} [${o.upsellIntelligence.checkoutPlatform || 'Checkout'}]`);
+          }
+          if (o.economics) {
+            console.log(`💰 Economia: ${o.economics.verdict} (ROAS ${o.economics.roas}x)`);
           }
           if (o.trafficMetrics) {
             console.log(`🚦 Tráfego Direct Response: ${o.trafficMetrics.dailyVisitorsEstimated} | Ad Spend: ${o.trafficMetrics.dailySpendEstimated}`);

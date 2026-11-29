@@ -301,13 +301,18 @@ export class UpsellFinder {
 
     // Se achou rotas/upsells, projeta a esteira
     const upsellCount = upsellItems.filter(i => i.title.includes('Upsell')).length;
-    let projectedUpsellValue = upsellCount > 0 ? (upsellCount * market.upsellTicket) : market.upsellTicket;
+    const upsellDetected = upsellCount > 0;
+
+    // AOV medido: só soma upsell quando ele foi realmente encontrado.
+    // Sem detecção, o AOV fica no front-end (conservador) e o potencial vai para o LTV.
+    const aovUpsellValue = upsellDetected ? upsellCount * market.upsellTicket : 0;
+    const potentialUpsellValue = upsellDetected ? upsellCount * market.upsellTicket : market.upsellTicket;
 
     if (bumpValue) maxFunnelValue += bumpValue;
-    maxFunnelValue += projectedUpsellValue;
+    maxFunnelValue += potentialUpsellValue;
 
-    // Cálculo do Ticket Médio Projetado (AOV): Front + (Bump * 35% taxa adesão) + (Upsell * 18% taxa adesão)
-    const projectedAOV = Math.round((estimatedAOV + (bumpValue ? bumpValue * 0.35 : 0) + (projectedUpsellValue * 0.18)) * 100) / 100;
+    // Cálculo do Ticket Médio Projetado (AOV): Front + (Bump * 35% adesão) + (Upsell * 18% adesão)
+    const projectedAOV = Math.round((estimatedAOV + (bumpValue ? bumpValue * 0.35 : 0) + (aovUpsellValue * 0.18)) * 100) / 100;
 
     return {
       domain,
@@ -321,6 +326,12 @@ export class UpsellFinder {
       discoveredFunnelElements: upsellItems,
       projectedAOV: formatMoney(projectedAOV, market.currency),
       maxLTVEstimated: formatMoney(maxFunnelValue, market.currency),
+      projectedAOVValue: projectedAOV,
+      maxLTVValue: Math.round(maxFunnelValue * 100) / 100,
+      frontEndValue: estimatedAOV,
+      bumpValue,
+      upsellDetected,
+      upsellValue: potentialUpsellValue,
       funnelHealthTier: upsellItems.length > 0 || hasOrderBump ? '🏆 Esteira com Upsell Confirmada' : '📦 Monoproduto ou Upsell Protegido'
     };
   }

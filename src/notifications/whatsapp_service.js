@@ -30,6 +30,10 @@ export class WhatsAppService {
     this.targetNumber = config.targetNumber || process.env.WHATSAPP_TARGET_NUMBER || '';
   }
 
+  isConfigured() {
+    return Boolean(this.token && this.phoneId && this.targetNumber);
+  }
+
   getHeroScreenshotUrl(targetUrl) {
     if (!targetUrl) return null;
     return `https://image.thum.io/get/width/1200/crop/750/${targetUrl}`;
@@ -107,6 +111,11 @@ Execute o comando abaixo para prototipar em 01-incubadora e subir o repositório
     ensureDataDir();
     const logFile = path.join(ALERTS_DIR, `alerta_oferta_${offer.id || Date.now()}.txt`);
     fs.writeFileSync(logFile, fullStudyText, 'utf8');
+
+    if (!this.token || !this.phoneId || !to) {
+      console.warn('⚠️ WhatsApp não configurado (META_ACCESS_TOKEN / WHATSAPP_PHONE_ID / WHATSAPP_TARGET_NUMBER). Alerta salvo apenas no log local.');
+      return { sent: false, reason: 'not_configured', logFile };
+    }
 
     console.log(`\n📤 [ENVIANDO COMBO DUPLO: HERO + ESTUDO COMPLETO] para ${to}...`);
 

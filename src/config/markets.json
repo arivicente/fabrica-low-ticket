@@ -17,6 +17,7 @@
         { "max": 67, "label": "High Low-Ticket" }
       ],
       "cpc": 0.75,
+      "conversionRate": 0.015,
       "spendPerAd": { "min": 25, "max": 55 },
       "bumpTicket": 9.9,
       "upsellTicket": 27,
@@ -37,6 +38,7 @@
         { "max": 297, "label": "High Low-Ticket" }
       ],
       "cpc": 0.15,
+      "conversionRate": 0.012,
       "spendPerAd": { "min": 5, "max": 15 },
       "bumpTicket": 27,
       "upsellTicket": 47,
@@ -71,6 +73,7 @@
         { "max": 67, "label": "High Low-Ticket" }
       ],
       "cpc": 0.35,
+      "conversionRate": 0.012,
       "spendPerAd": { "min": 10, "max": 25 },
       "bumpTicket": 9.9,
       "upsellTicket": 27,
@@ -104,6 +107,7 @@
         { "max": 67, "label": "High Low-Ticket" }
       ],
       "cpc": 0.35,
+      "conversionRate": 0.012,
       "spendPerAd": { "min": 10, "max": 25 },
       "bumpTicket": 9.9,
       "upsellTicket": 27,
@@ -137,6 +141,7 @@
         { "max": 1290, "label": "High Low-Ticket" }
       ],
       "cpc": 0.1,
+      "conversionRate": 0.01,
       "spendPerAd": { "min": 3, "max": 10 },
       "bumpTicket": 99,
       "upsellTicket": 297,
@@ -168,6 +173,7 @@
         { "max": 57, "label": "High Low-Ticket" }
       ],
       "cpc": 0.6,
+      "conversionRate": 0.015,
       "spendPerAd": { "min": 20, "max": 45 },
       "bumpTicket": 9,
       "upsellTicket": 27,

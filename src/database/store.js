@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { MaturityTracker } from '../analytics/maturity_tracker.js';
+import { rankOffers } from '../analytics/qualification.js';
 import { VAULT_FILE, ensureDataDir } from '../config/paths.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,7 +13,6 @@ const LEGACY_DATA_FILE = path.join(__dirname, '..', 'data', 'offers_vault.json')
 export class OffersStore {
   constructor() {
     this.ensureFile();
-    this.tracker = new MaturityTracker();
   }
 
   ensureFile() {
@@ -88,6 +87,7 @@ export class OffersStore {
         if (offer.reangulacaoSugerida) existing.reangulacaoSugerida = offer.reangulacaoSugerida;
         if (offer.mindReaderData) existing.mindReaderData = offer.mindReaderData;
         if (offer.upsellIntelligence) existing.upsellIntelligence = offer.upsellIntelligence;
+        if (offer.economics) existing.economics = offer.economics;
 
         // Adiciona ponto histórico se for novo dia
         const hasTodayEntry = existing.history.some(h => h.date === today);
@@ -120,7 +120,6 @@ export class OffersStore {
 
   getTop10Leaderboard() {
     const vault = this.load();
-    const offers = Object.values(vault.offers);
-    return this.tracker.buildTop10Leaderboard(offers);
+    return rankOffers(Object.values(vault.offers), 10);
   }
 }
