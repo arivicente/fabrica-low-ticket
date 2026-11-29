@@ -34,6 +34,10 @@ npm run scan
 # Varrer com a base fixa de ofertas, sem chamar a Meta Ad Library
 npm run scan:sim
 
+# Forçar mercado e geo do Google Trends (padrão: país do dorks.json)
+node minerador.js scan --country=BR --geo=BR
+node minerador.js scan --simulate --geo=PT
+
 # 2. Consultar o Top 10 Leaderboard com maturidade e recomendação
 node minerador.js top10
 npm run top10
@@ -64,6 +68,20 @@ Principais chaves:
 | `BITBUCKET_*` | Criação de repositório ao modelar (opcional; sem credenciais roda simulado) |
 | `OFFERS_OUTPUT_DIR` | Onde os protótipos são gravados |
 | `VAULT_DIR` | Cofre de dados (`offers_vault.json` + `alerts_log/`), fora do repositório |
+| `DEFAULT_COUNTRY` | País da Meta Ad Library quando não há `--country` |
+| `DEFAULT_GEO` | Geo do Google Trends quando a oferta não permite inferir |
+
+### Mercado e Google Trends
+
+O geo do Trends segue o **local da oferta**, nesta ordem:
+
+1. campo `geo` ou `market` da oferta;
+2. TLD do domínio (`.com.br` → BR, `.co.uk` → GB, `.com.au` → AU, ...);
+3. moeda forte no criativo (`R$` → BR, `£` → GB);
+4. `--geo` na CLI ou `DEFAULT_GEO`;
+5. país da varredura (`--country`, `DEFAULT_COUNTRY` ou `country` do `dorks.json`).
+
+Para forçar um mercado: `node minerador.js scan --country=BR --geo=BR`.
 
 ---
 

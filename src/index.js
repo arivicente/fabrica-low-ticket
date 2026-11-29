@@ -9,9 +9,19 @@ import { MetaSpyEngine } from './scrapers/meta_spy.js';
 import { ModelarPipeline } from './automations/modelar_pipeline.js';
 import { OffersStore } from './database/store.js';
 import { UpsellFinder } from './analytics/upsell_finder.js';
+import { geoLabel } from './config/geo.js';
 import { URL } from 'url';
 
 const [,, command, param] = process.argv;
+
+function flagValue(name) {
+  const prefix = `--${name}=`;
+  const arg = process.argv.find(a => a.startsWith(prefix));
+  return arg ? arg.slice(prefix.length) : null;
+}
+
+const geoFlag = flagValue('geo');
+const countryFlag = flagValue('country');
 
 async function main() {
   const spy = new MetaSpyEngine();
@@ -21,8 +31,8 @@ async function main() {
   switch (command) {
     case 'scan': {
       const simulate = process.argv.includes('--simulate');
-      console.log(`\n🔍 Minerador de Ofertas investigando a Meta Ad Library em busca de funis escalando nos EUA...`);
-      const res = await spy.runSpyScan({ maxAds: 30, simulate });
+      console.log(`\n🔍 Minerador de Ofertas investigando a Meta Ad Library em busca de funis escalando...`);
+      const res = await spy.runSpyScan({ maxAds: 30, simulate, geo: geoFlag, country: countryFlag });
       console.log(`\n🎉 Varredura concluída com sucesso!`);
       console.log(`• Ofertas consolidadas e online: ${res.ofertasConsolidadas}`);
       console.log(`• Ofertas em destaque com alerta de escala: ${res.topOffers.length}`);
@@ -118,7 +128,7 @@ async function main() {
             console.log(`🏆 Escala: ${o.trafficMetrics.scaleTier} (Confiança: ${o.trafficMetrics.directResponseConfidence})`);
           }
           if (o.googleTrends) {
-            console.log(`📊 Google Trends (US): ${o.googleTrends.trendsScore}/100 [${o.googleTrends.trendDirection}]`);
+            console.log(`📊 Google Trends (${geoLabel(o.googleTrends.geo)}): ${o.googleTrends.trendsScore}/100 [${o.googleTrends.trendDirection}]`);
             console.log(`🚀 Termos em Ascensão: ${o.googleTrends.risingQueries?.slice(0, 2).join(' | ')}`);
             console.log(`💡 Ângulo Sugerido: ${o.reangulacaoSugerida}`);
           }

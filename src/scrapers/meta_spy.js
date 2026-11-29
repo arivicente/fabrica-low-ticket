@@ -11,6 +11,7 @@ import { UpsellFinder } from '../analytics/upsell_finder.js';
 import { verifyUrlIsLive } from '../analytics/url_verifier.js';
 import { OffersStore } from '../database/store.js';
 import { WhatsAppService } from '../notifications/whatsapp_service.js';
+import { geoLabel, normalizeGeo } from '../config/geo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,13 +27,13 @@ export class MetaSpyEngine {
     this.client = new ApifyClient({ token: APIFY_TOKEN });
     this.store = new OffersStore();
     this.whatsapp = new WhatsAppService();
-    this.trends = new TrendsIntelligence('US');
+    this.trends = new TrendsIntelligence(normalizeGeo(dorksConfig.country) || 'US');
     this.traffic = new TrafficIntelligence(APIFY_TOKEN);
     this.mindReader = new YouTubeMindReader(APIFY_TOKEN);
     this.upsellFinder = new UpsellFinder();
   }
 
-  buildTargetUrls(maxQueries = 3) {
+  buildTargetUrls(maxQueries = 3, country = dorksConfig.country) {
     const urls = [];
     let count = 0;
 
@@ -41,7 +42,7 @@ export class MetaSpyEngine {
         if (count >= maxQueries) break;
         const encoded = encodeURIComponent(query);
         urls.push({
-          url: `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${dorksConfig.country}&q=${encoded}&search_type=keyword_unordered&media_type=all`
+          url: `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${country}&q=${encoded}&search_type=keyword_unordered&media_type=all`
         });
         count++;
       }
@@ -49,10 +50,14 @@ export class MetaSpyEngine {
     return urls;
   }
 
-  async runSpyScan({ maxAds = 40, simulate = false } = {}) {
+  async runSpyScan({ maxAds = 40, simulate = false, geo = null, country = null } = {}) {
+    const scanCountry = normalizeGeo(country) || normalizeGeo(process.env.DEFAULT_COUNTRY) || normalizeGeo(dorksConfig.country) || 'US';
+    const defaultGeo = normalizeGeo(geo) || normalizeGeo(process.env.DEFAULT_GEO) || scanCountry;
+
     console.log('===========================================================');
     console.log('⛏️ MINERADOR DE OFERTAS | SCANNER META AD LIBRARY (USD)');
     console.log('===========================================================');
+    console.log(`🌍 Mercado da varredura: ${scanCountry} (${geoLabel(scanCountry)}) | Google Trends: ${geoLabel(defaultGeo)}`);
 
     let rawAds = [];
 
@@ -63,7 +68,7 @@ export class MetaSpyEngine {
       if (!APIFY_TOKEN) {
         throw new Error('APIFY_TOKEN ausente. Configure no .env (veja src/.env.example) ou rode com --simulate.');
       }
-      const targetUrls = this.buildTargetUrls(3);
+      const targetUrls = this.buildTargetUrls(3, scanCountry);
       console.log(`🎯 Consultando ${targetUrls.length} buscas na Meta Ads Library via Apify...`);
 
       const input = {
@@ -110,8 +115,11 @@ export class MetaSpyEngine {
     // 3. Enriquecimento com Inteligência do Google Trends, Tráfego, YouTube Mind-Reader e Upsell Finder
     console.log(`📈 Consultando Google Trends, Tráfego, YouTube Mind-Reader & Engenharia de Upsell...`);
     for (const offer of liveOffers) {
-      const coreKeyword = this.trends.extractCoreKeyword(offer);
-      const trendsData = await this.trends.analyzeKeyword(coreKeyword);
+      const offerGeo = this.trends.resolveGeo(offer, defaultGeo);
+      offer.geo = offerGeo;
+      console.log(`📈 [Google Trends] ${offer.domain} -> geo ${offerGeo} (${geoLabel(offerGeo)})`);
+      const coreKeyword = this.trends.extractCoreKeyword(offer, offerGeo);
+      const trendsData = await this.trends.analyzeKeyword(coreKeyword, offerGeo);
       const blueOcean = this.trends.generateBlueOceanAngle(offer, trendsData);
       const directResponseTraffic = this.traffic.estimateDirectResponseMetrics(offer);
       const mindReaderData = await this.mindReader.mineNicheIntelligence(coreKeyword);

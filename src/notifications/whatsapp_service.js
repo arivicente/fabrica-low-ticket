@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ALERTS_DIR, ensureDataDir } from '../config/paths.js';
+import { geoLabel } from '../config/geo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,7 +57,7 @@ export class WhatsAppService {
 ` : '';
 
     const trendsBlock = googleTrends ? `
-📈 *Inteligência Google Trends (EUA):*
+📈 *Inteligência Google Trends (${geoLabel(googleTrends.geo)}):*
 • *Índice de Interesse:* ${googleTrends.trendsScore}/100 [${googleTrends.trendDirection}]
 • *Termos em Ascensão (Breakout):* ${googleTrends.risingQueries?.slice(0, 2).join(' | ') || 'Em alta contínua'}
 ` : '';
