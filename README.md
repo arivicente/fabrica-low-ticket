@@ -8,8 +8,11 @@ Os protótipos gerados são salvos externamente em `../ofertas-low-ticket/01-inc
 
 ## 📁 Arquitetura (`src/`)
 
-- `src/scrapers/meta_spy.js`: Varredura na Meta Ad Library via Dorks (`src/config/dorks.json`) e Apify.
+- `src/scrapers/meta_spy.js`: Varredura na Meta Ad Library via Dorks e Apify.
+- `src/config/markets.js`: Mercados (moeda, faixa de ticket, CPC, dorks) e dorks por país.
 - `src/config/paths.js`: Resolve `VAULT_DIR` e centraliza os caminhos do cofre de dados.
+- `src/i18n/money.js`: Parser/formatter de dinheiro multi-moeda (`R$ 1.297,00`, `€19,90`, `$14.99`).
+- `src/i18n/lang.js`: Detecção de idioma do criativo (pt/en/es/fr/de/it).
 - `src/analytics/scale_analyzer.js`: Consolidação por Landing Page e cálculo do Escala Score (0–100).
 - `src/analytics/url_verifier.js`: Portão HTTP 200 OK para descartar links mortos.
 - `src/analytics/upsell_finder.js`: Mapeamento de esteira oculta (CT Logs `crt.sh`, scripts de checkout, fuzzing de rotas OTO/Upsell) e cálculo de AOV/LTV.
@@ -37,6 +40,12 @@ npm run scan:sim
 # Forçar mercado e geo do Google Trends (padrão: país do dorks.json)
 node minerador.js scan --country=BR --geo=BR
 node minerador.js scan --simulate --geo=PT
+
+# Testar o envio de WhatsApp também no modo simulado
+node minerador.js scan --simulate --alerts
+
+# Testes dos parsers de preço, geo e idioma
+npm test
 
 # 2. Consultar o Top 10 Leaderboard com maturidade e recomendação
 node minerador.js top10
@@ -82,6 +91,25 @@ O geo do Trends segue o **local da oferta**, nesta ordem:
 5. país da varredura (`--country`, `DEFAULT_COUNTRY` ou `country` do `dorks.json`).
 
 Para forçar um mercado: `node minerador.js scan --country=BR --geo=BR`.
+
+### Mercados suportados (`src/config/markets.json`)
+
+| Mercado | Moeda | Faixa de ticket | CPC estimado | Fonte dos dorks |
+|---|---|---|---|---|
+| US | USD | $5 – $67 | $0.75 | `dorks.json` |
+| BR | BRL | R$9 – R$297 | R$0.15 | inline |
+| PT | EUR | €5 – €67 | €0.35 | inline |
+| ES | EUR | €5 – €67 | €0.35 | inline |
+| MX | MXN | MX$99 – MX$1.290 | MX$0.10 | inline |
+| GB | GBP | £5 – £57 | £0.60 | inline |
+
+Cada mercado define moeda, faixa de ticket, bandas de categoria, CPC, custo por anúncio/dia, dorks localizados e vocabulário de exclusão de produto físico. Para adicionar um país, copie um bloco em `markets.json` e informe o `code` ISO de 2 letras.
+
+O `usdRate` é aproximado e serve apenas para comparar mercados; ajuste periodicamente.
+
+### Modo simulado
+
+`--simulate` usa fixtures locais (US, BR e ES), **não** chama a Meta Ad Library, **ignora o gate HTTP** e **não envia WhatsApp** por padrão. Use `--alerts` para testar o envio.
 
 ---
 

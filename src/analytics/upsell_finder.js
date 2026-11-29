@@ -1,4 +1,6 @@
 import { URL } from 'url';
+import { getMarket } from '../config/markets.js';
+import { parseMoney, formatMoney, convertCurrency } from '../i18n/money.js';
 
 /**
  * MINERADOR DE OFERTAS | REVERSE UPSELL & FUNNEL ARCHAEOLOGIST
@@ -107,7 +109,7 @@ export class UpsellFinder {
   /**
    * Inspeciona o HTML da página de vendas para achar links de checkout, scripts e variáveis de redirecionamento
    */
-  async inspectPageScriptsAndCheckout(targetUrl) {
+  async inspectPageScriptsAndCheckout(targetUrl, market = getMarket('US')) {
     const results = {
       checkoutLinks: [],
       hiddenRedirects: [],
@@ -166,11 +168,15 @@ export class UpsellFinder {
         results.orderBumpMentions.push('Indício de Order Bump embutido no formulário de checkout');
       }
 
-      // 5. Extração de preços mencionados no HTML
-      const priceMatches = html.match(/\$\s?(\d{1,3}(?:\.\d{2})?)/g);
-      if (priceMatches) {
-        const uniquePrices = [...new Set(priceMatches.map(p => parseFloat(p.replace('$', '').trim())))].filter(n => n >= 5 && n <= 297).sort((a,b) => a - b);
-        results.detectedPricesInPage = uniquePrices;
+      // 5. Extração de preços mencionados no HTML (respeitando a moeda do mercado)
+      const pagePrices = parseMoney(html, { defaultCurrency: market.currency })
+        .filter(p => p.currency === market.currency)
+        .map(p => p.amount)
+        .filter(n => n >= market.ticketRange.min * 0.5 && n <= market.ticketRange.max)
+        .sort((a, b) => a - b);
+
+      if (pagePrices.length > 0) {
+        results.detectedPricesInPage = [...new Set(pagePrices)];
       }
 
     } catch (err) {
@@ -235,16 +241,16 @@ export class UpsellFinder {
   /**
    * Executa a auditoria completa de esteira oculta
    */
-  async auditOfferFunnel(offer) {
+  async auditOfferFunnel(offer, market = getMarket(offer?.market)) {
     const targetUrl = offer.targetUrl;
     const domain = offer.domain || '';
 
-    console.log(`🔍 [Upsell Finder] Mapeando esteira oculta para: ${domain}...`);
+    console.log(`🔍 [Upsell Finder] Mapeando esteira oculta para: ${domain} (${market.currency})...`);
 
     // 1. CT Logs
     const ctPromise = this.findSubdomainsViaCTLogs(domain);
     // 2. Scripts & Checkout
-    const scriptPromise = this.inspectPageScriptsAndCheckout(targetUrl);
+    const scriptPromise = this.inspectPageScriptsAndCheckout(targetUrl, market);
     // 3. Fuzzing de Rotas
     const fuzzPromise = this.fuzzFunnelRoutes(targetUrl);
 
@@ -256,7 +262,10 @@ export class UpsellFinder {
 
     // Calcula estrutura de esteira
     const upsellItems = [];
-    let estimatedAOV = parseFloat((offer.metrics?.ticketEstimado || '$19').replace('$', '')) || 19;
+    const front = parseMoney(offer.metrics?.ticketEstimado || '', { defaultCurrency: market.currency })[0];
+    let estimatedAOV = front
+      ? convertCurrency(front.amount, front.currency, market.currency)
+      : market.upsellTicket;
     let maxFunnelValue = estimatedAOV;
 
     // Compila subdomínios encontrados
@@ -287,12 +296,12 @@ export class UpsellFinder {
     }
 
     // Estimativa de LTV e Esteira
-    const hasOrderBump = scriptResults.orderBumpMentions.length > 0 || (scriptResults.detectedPricesInPage && scriptResults.detectedPricesInPage.some(p => p < estimatedAOV && p >= 7));
-    const bumpValue = hasOrderBump ? 9.90 : null;
+    const hasOrderBump = scriptResults.orderBumpMentions.length > 0 || (scriptResults.detectedPricesInPage && scriptResults.detectedPricesInPage.some(p => p < estimatedAOV && p >= market.ticketRange.min));
+    const bumpValue = hasOrderBump ? market.bumpTicket : null;
 
     // Se achou rotas/upsells, projeta a esteira
     const upsellCount = upsellItems.filter(i => i.title.includes('Upsell')).length;
-    let projectedUpsellValue = upsellCount > 0 ? (upsellCount * 27) : 27; // Baseline de mercado: $27
+    let projectedUpsellValue = upsellCount > 0 ? (upsellCount * market.upsellTicket) : market.upsellTicket;
 
     if (bumpValue) maxFunnelValue += bumpValue;
     maxFunnelValue += projectedUpsellValue;
@@ -302,14 +311,16 @@ export class UpsellFinder {
 
     return {
       domain,
-      frontEndTicket: offer.metrics?.ticketEstimado || `$${estimatedAOV}`,
+      market: market.code,
+      currency: market.currency,
+      frontEndTicket: offer.metrics?.ticketEstimado || formatMoney(estimatedAOV, market.currency),
       checkoutPlatform: scriptResults.detectedPlatform,
       checkoutLinksCount: scriptResults.checkoutLinks.length,
       hasOrderBumpSignal: hasOrderBump,
-      estimatedBumpTicket: hasOrderBump ? '$9.90' : 'Não detectado diretamente',
+      estimatedBumpTicket: hasOrderBump ? formatMoney(market.bumpTicket, market.currency) : 'Não detectado diretamente',
       discoveredFunnelElements: upsellItems,
-      projectedAOV: `$${projectedAOV.toFixed(2)}`,
-      maxLTVEstimated: `$${maxFunnelValue.toFixed(2)}`,
+      projectedAOV: formatMoney(projectedAOV, market.currency),
+      maxLTVEstimated: formatMoney(maxFunnelValue, market.currency),
       funnelHealthTier: upsellItems.length > 0 || hasOrderBump ? '🏆 Esteira com Upsell Confirmada' : '📦 Monoproduto ou Upsell Protegido'
     };
   }

@@ -1,4 +1,6 @@
 import { ApifyClient } from 'apify-client';
+import { getMarket } from '../config/markets.js';
+import { formatMoney } from '../i18n/money.js';
 
 export class TrafficIntelligence {
   constructor(apifyToken = null) {
@@ -7,40 +9,38 @@ export class TrafficIntelligence {
   }
 
   /**
-   * Estima métricas de Direct Response a partir da longevidade e densidade de anúncios no Meta Ads
-   * No tráfego direto low-ticket nos EUA:
-   * - CPC médio do mercado americano: ~$0.60 a $1.10
-   * - Para sustentar cada criativo ativo com orçamento saudável: ~$30 a $60/dia por ad ativo
+   * Estima métricas de Direct Response a partir da longevidade e densidade de anúncios no Meta Ads.
+   * CPC e custo por anúncio vêm do mercado da oferta (src/config/markets.json),
+   * não de um padrão americano fixo.
    */
-  estimateDirectResponseMetrics(offer) {
+  estimateDirectResponseMetrics(offer, market = getMarket(offer?.market)) {
     const totalAds = offer.metrics.totalAdsAtivos || 1;
     const diasAtivo = offer.metrics.diasAtivoMax || 1;
 
-    // Estimativa de Ad Spend Diário nos EUA
-    const spendPerAdMin = 25; // USD
-    const spendPerAdMax = 55; // USD
-    const dailySpendMin = Math.round(totalAds * spendPerAdMin);
-    const dailySpendMax = Math.round(totalAds * spendPerAdMax);
+    const dailySpendMin = Math.round(totalAds * market.spendPerAd.min);
+    const dailySpendMax = Math.round(totalAds * market.spendPerAd.max);
 
-    // Estimativa de Cliques / Visitantes Diários na Landing Page (CPC médio $0.75)
-    const avgCpc = 0.75;
+    const avgCpc = market.cpc;
     const dailyVisitorsMin = Math.round(dailySpendMin / avgCpc);
     const dailyVisitorsMax = Math.round(dailySpendMax / avgCpc);
 
-    // Volume Mensal de Visitas Estimado (30 dias)
     const monthlyTrafficMin = dailyVisitorsMin * 30;
     const monthlyTrafficMax = dailyVisitorsMax * 30;
 
-    // Nível de Escala
+    // Faixas de escala normalizadas em USD para comparar mercados diferentes
+    const dailySpendUsdMin = dailySpendMin * market.usdRate;
+
     let scaleTier = 'Validação / Teste';
-    if (dailySpendMin >= 500) scaleTier = '🚀 ALTA ESCALA ($500+ a $1.500+/dia)';
-    else if (dailySpendMin >= 200) scaleTier = '⚡ ESCALA MÉDIA ($200 a $500/dia)';
+    if (dailySpendUsdMin >= 500) scaleTier = '🚀 ALTA ESCALA ($500+ a $1.500+/dia)';
+    else if (dailySpendUsdMin >= 200) scaleTier = '⚡ ESCALA MÉDIA ($200 a $500/dia)';
     else scaleTier = '🧪 TRAÇÃO INICIAL ($50 a $200/dia)';
 
     return {
-      dailySpendEstimated: `$${dailySpendMin.toLocaleString()} - $${dailySpendMax.toLocaleString()} USD/dia`,
-      dailyVisitorsEstimated: `${dailyVisitorsMin.toLocaleString()} - ${dailyVisitorsMax.toLocaleString()} cliques/dia`,
-      monthlyTrafficEstimated: `${monthlyTrafficMin.toLocaleString()} - ${monthlyTrafficMax.toLocaleString()} visitas/mês`,
+      market: market.code,
+      dailySpendEstimated: `${formatMoney(dailySpendMin, market.currency)} - ${formatMoney(dailySpendMax, market.currency)}/dia`,
+      dailyVisitorsEstimated: `${dailyVisitorsMin.toLocaleString('pt-BR')} - ${dailyVisitorsMax.toLocaleString('pt-BR')} cliques/dia`,
+      monthlyTrafficEstimated: `${monthlyTrafficMin.toLocaleString('pt-BR')} - ${monthlyTrafficMax.toLocaleString('pt-BR')} visitas/mês`,
+      dailySpendUsdEstimated: Math.round(dailySpendUsdMin),
       scaleTier,
       directResponseConfidence: diasAtivo >= 20 && totalAds >= 10 ? 'MUITO ALTA (Provada)' : 'MÉDIA (Em Aceleração)'
     };

@@ -1,0 +1,189 @@
+{
+  "defaultMarket": "US",
+  "note": "usdRate é uma taxa aproximada, apenas para comparar mercados. Ajuste periodicamente.",
+  "markets": {
+    "US": {
+      "code": "US",
+      "country": "US",
+      "language": "en",
+      "currency": "USD",
+      "currencySymbol": "$",
+      "usdRate": 1,
+      "ticketRange": { "min": 5, "max": 67 },
+      "ticketBands": [
+        { "max": 14, "label": "Micro-Ticket" },
+        { "max": 29, "label": "Sweet Spot Low-Ticket" },
+        { "max": 47, "label": "Mid Low-Ticket" },
+        { "max": 67, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.75,
+      "spendPerAd": { "min": 25, "max": 55 },
+      "bumpTicket": 9.9,
+      "upsellTicket": 27,
+      "dorksFile": "dorks.json"
+    },
+    "BR": {
+      "code": "BR",
+      "country": "BR",
+      "language": "pt",
+      "currency": "BRL",
+      "currencySymbol": "R$",
+      "usdRate": 0.18,
+      "ticketRange": { "min": 9, "max": 297 },
+      "ticketBands": [
+        { "max": 47, "label": "Micro-Ticket" },
+        { "max": 97, "label": "Sweet Spot Low-Ticket" },
+        { "max": 197, "label": "Mid Low-Ticket" },
+        { "max": 297, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.15,
+      "spendPerAd": { "min": 5, "max": 15 },
+      "bumpTicket": 27,
+      "upsellTicket": 47,
+      "dorks": [
+        "\"acesso imediato\" + \"R$\" + \"pdf\"",
+        "\"download imediato\" + \"R$\" + \"planilha\"",
+        "\"material imprimível\" + \"R$\" + \"acesso vitalício\"",
+        "\"ebook\" + \"R$\" + \"pagamento único\"",
+        "\"protocolo\" + \"R$\" + \"pdf\" + \"passo a passo\""
+      ],
+      "physicalExclusions": [
+        "frete grátis", "envio grátis", "entrega", "cápsula", "suplemento",
+        "garrafa", "camiseta", "algodão", "colar", "creme", "pomada"
+      ],
+      "digitalFootprints": [
+        "acesso imediato", "download imediato", "pdf", "planilha",
+        "apostila", "material imprimível", "ebook", "template"
+      ]
+    },
+    "PT": {
+      "code": "PT",
+      "country": "PT",
+      "language": "pt",
+      "currency": "EUR",
+      "currencySymbol": "€",
+      "usdRate": 1.08,
+      "ticketRange": { "min": 5, "max": 67 },
+      "ticketBands": [
+        { "max": 12, "label": "Micro-Ticket" },
+        { "max": 27, "label": "Sweet Spot Low-Ticket" },
+        { "max": 47, "label": "Mid Low-Ticket" },
+        { "max": 67, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.35,
+      "spendPerAd": { "min": 10, "max": 25 },
+      "bumpTicket": 9.9,
+      "upsellTicket": 27,
+      "dorks": [
+        "\"acesso imediato\" + \"€\" + \"pdf\"",
+        "\"descarregamento imediato\" + \"€\"",
+        "\"ebook\" + \"€\" + \"pagamento único\"",
+        "\"imprimível\" + \"€\" + \"download\""
+      ],
+      "physicalExclusions": [
+        "portes grátis", "envio grátis", "entrega", "cápsula", "suplemento",
+        "garrafa", "t-shirt", "algodão", "colar", "creme"
+      ],
+      "digitalFootprints": [
+        "acesso imediato", "descarregamento imediato", "pdf", "folha de cálculo",
+        "ebook", "modelo", "imprimível"
+      ]
+    },
+    "ES": {
+      "code": "ES",
+      "country": "ES",
+      "language": "es",
+      "currency": "EUR",
+      "currencySymbol": "€",
+      "usdRate": 1.08,
+      "ticketRange": { "min": 5, "max": 67 },
+      "ticketBands": [
+        { "max": 12, "label": "Micro-Ticket" },
+        { "max": 27, "label": "Sweet Spot Low-Ticket" },
+        { "max": 47, "label": "Mid Low-Ticket" },
+        { "max": 67, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.35,
+      "spendPerAd": { "min": 10, "max": 25 },
+      "bumpTicket": 9.9,
+      "upsellTicket": 27,
+      "dorks": [
+        "\"descarga inmediata\" + \"€\" + \"pdf\"",
+        "\"acceso inmediato\" + \"€\" + \"plantilla\"",
+        "\"ebook\" + \"€\" + \"pago único\"",
+        "\"imprimible\" + \"€\" + \"descarga\""
+      ],
+      "physicalExclusions": [
+        "envío gratis", "envío", "entrega", "cápsula", "suplemento",
+        "botella", "camiseta", "algodón", "collar", "crema"
+      ],
+      "digitalFootprints": [
+        "descarga inmediata", "acceso inmediato", "pdf", "plantilla",
+        "hoja de cálculo", "ebook", "imprimible"
+      ]
+    },
+    "MX": {
+      "code": "MX",
+      "country": "MX",
+      "language": "es",
+      "currency": "MXN",
+      "currencySymbol": "MX$",
+      "usdRate": 0.05,
+      "ticketRange": { "min": 99, "max": 1290 },
+      "ticketBands": [
+        { "max": 299, "label": "Micro-Ticket" },
+        { "max": 599, "label": "Sweet Spot Low-Ticket" },
+        { "max": 999, "label": "Mid Low-Ticket" },
+        { "max": 1290, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.1,
+      "spendPerAd": { "min": 3, "max": 10 },
+      "bumpTicket": 99,
+      "upsellTicket": 297,
+      "dorks": [
+        "\"descarga inmediata\" + \"MXN\"",
+        "\"acceso inmediato\" + \"MXN\" + \"pdf\"",
+        "\"plantilla\" + \"MXN\" + \"pago único\""
+      ],
+      "physicalExclusions": [
+        "envío gratis", "envío", "entrega", "cápsula", "suplemento",
+        "botella", "camiseta", "algodón", "collar", "crema"
+      ],
+      "digitalFootprints": [
+        "descarga inmediata", "acceso inmediato", "pdf", "plantilla", "ebook"
+      ]
+    },
+    "GB": {
+      "code": "GB",
+      "country": "GB",
+      "language": "en",
+      "currency": "GBP",
+      "currencySymbol": "£",
+      "usdRate": 1.27,
+      "ticketRange": { "min": 5, "max": 57 },
+      "ticketBands": [
+        { "max": 12, "label": "Micro-Ticket" },
+        { "max": 25, "label": "Sweet Spot Low-Ticket" },
+        { "max": 45, "label": "Mid Low-Ticket" },
+        { "max": 57, "label": "High Low-Ticket" }
+      ],
+      "cpc": 0.6,
+      "spendPerAd": { "min": 20, "max": 45 },
+      "bumpTicket": 9,
+      "upsellTicket": 27,
+      "dorks": [
+        "\"instant access\" + \"£\" + \"pdf\"",
+        "\"digital download\" + \"£\" + \"one-time payment\"",
+        "\"printable\" + \"£\" + \"instant download\""
+      ],
+      "physicalExclusions": [
+        "free shipping", "shipping", "delivery", "capsule", "supplement",
+        "bottle", "t-shirt", "cotton", "necklace", "cream"
+      ],
+      "digitalFootprints": [
+        "instant access", "digital download", "pdf", "template",
+        "spreadsheet", "ebook", "printable"
+      ]
+    }
+  }
+}

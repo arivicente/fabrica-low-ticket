@@ -10,6 +10,8 @@ import { ModelarPipeline } from './automations/modelar_pipeline.js';
 import { OffersStore } from './database/store.js';
 import { UpsellFinder } from './analytics/upsell_finder.js';
 import { geoLabel } from './config/geo.js';
+import { getMarket, marketForDomain } from './config/markets.js';
+import { formatMoney } from './i18n/money.js';
 import { URL } from 'url';
 
 const [,, command, param] = process.argv;
@@ -31,9 +33,12 @@ async function main() {
   switch (command) {
     case 'scan': {
       const simulate = process.argv.includes('--simulate');
+      const alerts = process.argv.includes('--alerts');
       console.log(`\n🔍 Minerador de Ofertas investigando a Meta Ad Library em busca de funis escalando...`);
-      const res = await spy.runSpyScan({ maxAds: 30, simulate, geo: geoFlag, country: countryFlag });
+      const res = await spy.runSpyScan({ maxAds: 30, simulate, geo: geoFlag, country: countryFlag, alerts });
       console.log(`\n🎉 Varredura concluída com sucesso!`);
+      console.log(`• Fonte dos dados: ${res.scanMeta.dataSource === 'live' ? 'Apify (real)' : 'base fixa (simulada)'}`);
+      console.log(`• Mercado: ${res.scanMeta.country} | Moeda: ${res.scanMeta.currency}`);
       console.log(`• Ofertas consolidadas e online: ${res.ofertasConsolidadas}`);
       console.log(`• Ofertas em destaque com alerta de escala: ${res.topOffers.length}`);
       break;
@@ -63,7 +68,11 @@ async function main() {
       const finder = new UpsellFinder();
       let domain = param;
       try { domain = new URL(param).hostname.replace('www.', ''); } catch {}
-      const res = await finder.auditOfferFunnel({ domain, targetUrl: param, metrics: { ticketEstimado: '$19' } });
+      const market = marketForDomain(param) || getMarket(countryFlag || 'US');
+      const res = await finder.auditOfferFunnel(
+        { domain, targetUrl: param, market: market.code, metrics: { ticketEstimado: formatMoney(market.upsellTicket, market.currency) } },
+        market
+      );
       console.log('\n======================================================');
       console.log('⛏️ MINERADOR DE OFERTAS | RELATÓRIO DE ESTEIRA OCULTA & UPSELL');
       console.log('======================================================');
@@ -85,7 +94,7 @@ async function main() {
     case 'top10': {
       const top10 = store.getTop10Leaderboard();
       console.log('\n========================================================================================');
-      console.log('🏆 MINERADOR DE OFERTAS | TOP 10 LEADERBOARD (USD)');
+      console.log('🏆 MINERADOR DE OFERTAS | TOP 10 LEADERBOARD');
       console.log('========================================================================================');
       if (top10.length === 0) {
         console.log('Nenhuma oferta qualificada ainda. Execute: node minerador.js scan');
@@ -110,7 +119,7 @@ async function main() {
     default: {
       const top = store.getTopScalingOffers(50);
       console.log('\n======================================================');
-      console.log('⛏️ MINERADOR DE OFERTAS | COFRE DE OFERTAS EM ESCALA (USD)');
+      console.log('⛏️ MINERADOR DE OFERTAS | COFRE DE OFERTAS EM ESCALA');
       console.log('======================================================');
       if (top.length === 0) {
         console.log('Nenhuma oferta catalogada ainda. Execute: node minerador.js scan');

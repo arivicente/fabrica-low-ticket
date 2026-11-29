@@ -1,4 +1,7 @@
 import { URL } from 'url';
+import { getMarket, marketForDomain } from '../config/markets.js';
+import { findPrice, parseMoney, formatMoney, toUsd } from '../i18n/money.js';
+import { detectLanguage } from '../i18n/lang.js';
 
 const PHYSICAL_EXCLUSIONS = [
   'free shipping', 'ships to', 'shipping calculated', 'delivery to', 'delivered to your door',
@@ -36,7 +39,7 @@ export function cleanTargetUrl(rawUrl) {
 /**
  * Agrupa anúncios por Landing Page de destino e calcula o Escala Score
  */
-export function analyzeAndGroupAds(rawAds) {
+export function analyzeAndGroupAds(rawAds, options = {}) {
   const grouped = new Map();
   const agora = new Date();
 
@@ -48,8 +51,11 @@ export function analyzeAndGroupAds(rawAds) {
     const headline = (ad.headline || ad.snapshot?.title || '').toLowerCase();
     const combinedText = `${adText} ${headline} ${rawTarget.toLowerCase()}`;
 
-    // 1. FILTRO ANTI-PRODUTO FÍSICO: descarta imediatamente se contiver rastros de e-commerce físico
-    const isPhysical = PHYSICAL_EXCLUSIONS.some(term => combinedText.includes(term));
+    // 1. FILTRO ANTI-PRODUTO FÍSICO: descarta se contiver rastros de e-commerce físico
+    //    (lista base em inglês + exclusões locais do mercado da oferta)
+    const adMarket = marketForDomain(rawTarget) || getMarket(options.market);
+    const physicalTerms = [...PHYSICAL_EXCLUSIONS, ...(adMarket.physicalExclusions || [])];
+    const isPhysical = physicalTerms.some(term => combinedText.includes(term));
     if (isPhysical) {
       continue;
     }
@@ -139,26 +145,41 @@ export function analyzeAndGroupAds(rawAds) {
     data.creatives.sort((a, b) => b.diasAtivo - a.diasAtivo);
     const winningAd = data.creatives[0] || {};
 
-    // Estimativa Dinâmica de Ticket no espectro Low-Ticket ($5 a $67)
+    // Estimativa Dinâmica de Ticket, respeitando moeda e faixa do mercado da oferta
+    const market = marketForDomain(url) || getMarket(options.market);
+    const textCorpus = data.creatives.map(c => `${c.adText} ${c.headline}`).join(' ');
+
     let ticketEstimado = 'Desconhecido';
     let ticketCategoria = 'Low-Ticket Geral';
-    const textCorpus = data.creatives.map(c => `${c.adText} ${c.headline}`).join(' ');
-    
-    // Captura preços como $7, $9.90, $12, $14.99, $19, $24, $27, $37, $47
-    const priceMatches = textCorpus.match(/\$\s?(\d{1,2}(?:\.\d{2})?)/g);
-    if (priceMatches && priceMatches.length > 0) {
-      // Pega o menor valor citado (geralmente é o front-end de entrada)
-      const numericPrices = priceMatches
-        .map(p => parseFloat(p.replace('$', '').trim()))
-        .filter(n => n >= 5 && n <= 77)
-        .sort((a, b) => a - b);
+    let ticketLocal = null;
+    let ticketUsd = null;
+    let ticketCurrency = market.currency;
 
-      if (numericPrices.length > 0) {
-        const frontPrice = numericPrices[0];
-        ticketEstimado = `$${frontPrice}`;
-        if (frontPrice <= 14) ticketCategoria = 'Micro-Ticket ($7 a $14)';
-        else if (frontPrice <= 29) ticketCategoria = 'Sweet Spot Low-Ticket ($17 a $27)';
-        else ticketCategoria = 'Mid Low-Ticket ($37 a $47)';
+    let price = findPrice(textCorpus, {
+      currency: market.currency,
+      min: market.ticketRange.min,
+      max: market.ticketRange.max
+    });
+
+    // Se não há preço na moeda do mercado, registra o preço encontrado e sinaliza divergência
+    if (!price) {
+      const fallback = parseMoney(textCorpus, { defaultCurrency: market.currency })
+        .filter(p => p.amount > 0)
+        .sort((a, b) => a.amount - b.amount)[0];
+      if (fallback) price = fallback;
+    }
+
+    if (price) {
+      ticketLocal = price.amount;
+      ticketCurrency = price.currency;
+      ticketUsd = toUsd(price.amount, price.currency);
+      ticketEstimado = formatMoney(price.amount, price.currency);
+
+      if (price.currency === market.currency) {
+        const band = market.ticketBands.find(b => price.amount <= b.max);
+        ticketCategoria = band ? band.label : 'Low-Ticket Geral';
+      } else {
+        ticketCategoria = `Fora do mercado (${price.currency})`;
       }
     }
 
@@ -173,6 +194,9 @@ export function analyzeAndGroupAds(rawAds) {
       id: Buffer.from(url).toString('base64').substring(0, 12),
       domain: data.domain,
       targetUrl: url,
+      market: market.code,
+      language: detectLanguage(textCorpus) || market.language,
+      isDigital: true,
       pageNames: Array.from(data.pageNames),
       escalaScore,
       status,
@@ -181,7 +205,10 @@ export function analyzeAndGroupAds(rawAds) {
         diasAtivoMax: longevidade,
         novosAdsUltimos7Dias: novosAds,
         ticketEstimado,
-        ticketCategoria
+        ticketCategoria,
+        ticketCurrency,
+        ticketLocal,
+        ticketUsd
       },
       winningAd: {
         diasAtivo: winningAd.diasAtivo,

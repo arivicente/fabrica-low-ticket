@@ -62,7 +62,7 @@ export class MaturityTracker {
     // - Ticket entre $5 e $55 USD
     // - Escala Score >= 60
     const qualified = allOffers.filter(o => {
-      const isDigital = !o.targetUrl.includes('shipping') && !o.winningAd?.adText?.toLowerCase().includes('capsule');
+      const isDigital = o.isDigital !== false;
       const hasScore = (o.escalaScore || 0) >= 60;
       return isDigital && hasScore;
     });

@@ -45,7 +45,10 @@ export class OffersStore {
   }
 
   save(data) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
+    // Escrita atômica: evita cofre corrompido se o processo morrer no meio
+    const tmpFile = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tmpFile, DATA_FILE);
   }
 
   /**
