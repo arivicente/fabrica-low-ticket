@@ -1,0 +1,91 @@
+{
+  "market": "US_GLOBAL_USD",
+  "country": "US",
+  "currency_symbol": "$",
+  "ticket_range": {
+    "min": 5,
+    "max": 67,
+    "typical_fronts": [7, 9.90, 12, 14.99, 17, 19, 24, 27, 37, 47]
+  },
+  "physical_exclusions": [
+    "free shipping",
+    "ships to",
+    "delivery",
+    "delivered to your door",
+    "capsule",
+    "supplement",
+    "bottle",
+    "wooden toy",
+    "plush",
+    "apparel",
+    "t-shirt",
+    "cotton",
+    "necklace",
+    "cream",
+    "drops"
+  ],
+  "digital_infoproduct_footprints": [
+    "instant download",
+    "digital download",
+    "printable pdf",
+    "printable cards",
+    "workbook pdf",
+    "guided journal pdf",
+    "audio guide",
+    "notion template",
+    "google sheets template",
+    "swipe file",
+    "video masterclass",
+    "canva templates",
+    "plug and play prompts"
+  ],
+  "dorks": [
+    {
+      "category": "Digital Funnel & Builder Platforms",
+      "queries": [
+        "systeme.io + \"instant download\"",
+        "lovable.app + \"digital\"",
+        "vercel.app + \"instant access\" + \"$\"",
+        "clickfunnels.com + \"download now\"",
+        "webflow.io + \"digital workbook\" + \"$\""
+      ]
+    },
+    {
+      "category": "Digital Low-Ticket Direct Response (Multi-Price $7 to $47)",
+      "queries": [
+        "\"instant download for only $\"",
+        "\"get digital access for $\"",
+        "\"printable pack\" + \"instant access\" + \"$\"",
+        "\"digital workbook\" + \"one-time payment\" + \"$\"",
+        "\"swipe file\" + \"instant download\" + \"$\"",
+        "\"audio series\" + \"instant access\" + \"$\""
+      ]
+    },
+    {
+      "category": "Infoprodutos de Alta Demanda (Parentalidade / TDAH / Screen-Free)",
+      "queries": [
+        "\"printable routine\" + \"ADHD\" + \"instant download\" + \"$\"",
+        "\"screen free activities\" + \"printable pdf\" + \"$\"",
+        "\"sensory regulation cards\" + \"digital download\" + \"$\"",
+        "\"quiet time activities\" + \"printable\" + \"instant access\" + \"$\""
+      ]
+    },
+    {
+      "category": "Infoprodutos Cristãos / Devocionais / Pastorais",
+      "queries": [
+        "\"christian anxiety\" + \"guided journal pdf\" + \"$\"",
+        "\"biblical affirmations\" + \"printable cards\" + \"$\"",
+        "\"sermon preparation\" + \"templates\" + \"instant download\" + \"$\"",
+        "\"pastor sermon outlines\" + \"digital vault\" + \"$\""
+      ]
+    },
+    {
+      "category": "Infoprodutos de Produtividade / Ferramentas / Prompts",
+      "queries": [
+        "\"notion dashboard\" + \"instant download\" + \"$\"",
+        "\"google sheets budget\" + \"one-time purchase\" + \"$\"",
+        "\"ai prompts vault\" + \"digital download\" + \"$\""
+      ]
+    }
+  ]
+}

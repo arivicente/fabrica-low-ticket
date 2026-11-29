@@ -1,0 +1,11 @@
+# Normaliza fim de linha no repositório (Windows)
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary

@@ -1,0 +1,19 @@
+# Dependências
+node_modules/
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Cofre de dados (deve viver em ../minerador-data, fora do repositório)
+src/data/
+
+# Artefatos locais
+*.log
+*.tmp
+*.db
+*.sqlite
+.DS_Store
+Thumbs.db
+desktop.ini
