@@ -82,12 +82,25 @@ export class OffersStore {
         existing.metrics = offer.metrics;
         existing.winningAd = offer.winningAd;
         existing.lastUpdated = nowIso;
+        if (offer.market) existing.market = offer.market;
+        if (offer.language) existing.language = offer.language;
+        if (offer.isDigital !== undefined) existing.isDigital = offer.isDigital;
+        if (offer.pageNames) existing.pageNames = offer.pageNames;
+        if (offer.targetUrl) existing.targetUrl = offer.targetUrl;
+        if (offer.domain) existing.domain = offer.domain;
+        if (offer.allCreativesCount !== undefined) existing.allCreativesCount = offer.allCreativesCount;
         if (offer.trafficMetrics) existing.trafficMetrics = offer.trafficMetrics;
         if (offer.googleTrends) existing.googleTrends = offer.googleTrends;
         if (offer.reangulacaoSugerida) existing.reangulacaoSugerida = offer.reangulacaoSugerida;
         if (offer.mindReaderData) existing.mindReaderData = offer.mindReaderData;
         if (offer.upsellIntelligence) existing.upsellIntelligence = offer.upsellIntelligence;
         if (offer.economics) existing.economics = offer.economics;
+        if (offer.topCreatives) existing.topCreatives = offer.topCreatives;
+        if (offer.lpInspection) existing.lpInspection = offer.lpInspection;
+        if (offer.offerType) existing.offerType = offer.offerType;
+        if (offer.offerTypeConfidence !== undefined) existing.offerTypeConfidence = offer.offerTypeConfidence;
+        if (offer.linkVerified !== undefined) existing.linkVerified = offer.linkVerified;
+        if (offer.dataSource) existing.dataSource = offer.dataSource;
 
         // Adiciona ponto histórico se for novo dia
         const hasTodayEntry = existing.history.some(h => h.date === today);

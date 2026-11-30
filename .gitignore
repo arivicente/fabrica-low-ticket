@@ -4,9 +4,13 @@ node_modules/
 # Segredos e variáveis de ambiente
 .env
 .env.*
+*.env
 !.env.example
+!src/.env.example
+!**/.env.example
+plan.md
 
-# Cofre de dados (deve viver em ../minerador-data, fora do repositório)
+# Cofre de dados (deve viver em ../02-dados, fora do repositório)
 src/data/
 
 # Artefatos locais

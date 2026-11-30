@@ -62,8 +62,8 @@ export class WhatsAppService {
 
     const trendsBlock = googleTrends ? `
 📈 *Inteligência Google Trends (${geoLabel(googleTrends.geo)}):*
-• *Índice de Interesse:* ${googleTrends.trendsScore}/100 [${googleTrends.trendDirection}]
-• *Termos em Ascensão (Breakout):* ${googleTrends.risingQueries?.slice(0, 2).join(' | ') || 'Em alta contínua'}
+• *Índice de Interesse:* ${googleTrends.trendsScore ?? 'UNKNOWN'}/100 [${googleTrends.trendDirection ?? 'UNKNOWN'}] verified=${googleTrends.verified === true}
+• *Termos em Ascensão:* ${googleTrends.risingQueries?.slice(0, 2).join(' | ') || 'nenhum termo verificado'}
 ` : '';
 
     const mindReaderBlock = mindReaderData ? `
@@ -98,7 +98,7 @@ _${reangulacaoSugerida || 'Foque na dor oculta do público.'}_
 ${targetUrl}
 
 ⚡ *DISPARAR MODELAGEM IMEDIATA:*
-Execute o comando abaixo para prototipar em 01-incubadora e subir o repositório no Bitbucket:
+Execute o comando abaixo para prototipar em incubadora e subir o repositório no Bitbucket:
 👉 *node minerador.js modelar ${id}*`;
   }
 

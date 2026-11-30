@@ -55,31 +55,81 @@ export class TrafficIntelligence {
    * Consulta dados reais da SimilarWeb via Apify Actor (curious_coder/similarweb-scraper)
    */
   async fetchSimilarwebData(domain) {
+    if (!this.token) {
+      console.warn('⚠️ SimilarWeb: APIFY_TOKEN ausente — n/d');
+      return null;
+    }
     try {
       console.log(`🌐 Consultando SimilarWeb para ${domain} via Apify...`);
-      const input = {
-        domains: [domain]
-      };
+      const input = { domains: [domain] };
 
+      // apify-client v2: opcoes validas sao `memory`/`timeout`.
+      // (BUG antigo: `memoryMbytes`/`timeoutSecs` -> ArgumentError -> null silencioso.)
       const run = await this.client.actor('curious_coder/similarweb-scraper').call(input, {
-        memoryMbytes: 512,
-        timeoutSecs: 35
+        memory: 512,
+        timeout: 60
       });
 
       const { items } = await this.client.dataset(run.defaultDatasetId).listItems();
-      if (items && items.length > 0) {
-        const item = items[0];
-        return {
-          source: 'SimilarWeb Real',
-          monthlyVisits: item.visits || item.engagments?.visits || 'Disponível na plataforma',
-          globalRank: item.globalRank || item.rank || 'N/A',
-          paidShare: item.trafficSources?.paidSearch || 'Alto em Paid Social'
-        };
+      const item = items && items.length > 0 ? items[0] : null;
+      if (!item) {
+        return { source: 'SimilarWeb Real', scope: 'domain', domain, available: false, reason: 'n/d' };
       }
+      return mapSimilarwebItem(item, domain);
     } catch (e) {
-      // Fallback gracioso caso exceda limite de cota do Apify
+      // NAO engolir erro em silencio: reporta e devolve null honesto
+      console.error(`⚠️ SimilarWeb falhou para ${domain}: ${e.message}`);
+      return null;
     }
-
-    return null;
   }
+}
+
+/**
+ * Mapeia o item real do ator curious_coder/similarweb-scraper para um formato honesto.
+ * - scope 'domain' (NAO per-URL);
+ * - 0/null/vazio -> null ('n/d'); NUNCA inventa 'Alto em Paid Social'/'N/A'/tráfego;
+ * - chave real do ator e `engagments` (sic, com typo); tolera `engagements`;
+ * - chaves de trafficSources reais: socialPaid/searchPaid (NAO `paidSearch`);
+ * - `globalRank`/`categoryRank` sao objetos `{ rank }`;
+ * - usa `estimatedMonthlyVisits` (serie mensal; pode ser zeros = n/d).
+ */
+export function mapSimilarwebItem(item = {}, domain = null) {
+  const num = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const src = item.trafficSources || {};
+  const trafficSources = {};
+  for (const k of ['socialOrganic', 'socialPaid', 'mail', 'referrals', 'searchOrganic', 'searchPaid', 'direct', 'genAi', 'affiliate', 'displayAds']) {
+    trafficSources[k] = num(src[k]);
+  }
+  const monthly = (item.estimatedMonthlyVisits && typeof item.estimatedMonthlyVisits === 'object') ? item.estimatedMonthlyVisits : {};
+  const monthKeys = Object.keys(monthly).sort();
+  const latestKey = monthKeys.length ? monthKeys[monthKeys.length - 1] : null;
+  const estimatedMonthlyVisitsLatest = latestKey ? num(monthly[latestKey]) : null;
+  const visits = num(item.engagments?.visits ?? item.engagements?.visits ?? item.visits);
+  const globalRank = num(item.globalRank?.rank ?? item.rank);
+  const countryRank = (item.countryRank && typeof item.countryRank === 'object')
+    ? { countryCode: item.countryRank.countryCode ?? null, rank: num(item.countryRank.rank) }
+    : null;
+  const categoryRank = num(item.categoryRank?.rank ?? null);
+  const available = Boolean((visits && visits > 0) || (estimatedMonthlyVisitsLatest && estimatedMonthlyVisitsLatest > 0) || globalRank);
+  return {
+    source: 'SimilarWeb Real',
+    scope: 'domain',
+    available,
+    domain: item.domain || domain || null,
+    monthlyVisits: visits && visits > 0 ? visits : null,
+    estimatedMonthlyVisits: monthly,
+    estimatedMonthlyVisitsLatest: estimatedMonthlyVisitsLatest && estimatedMonthlyVisitsLatest > 0 ? estimatedMonthlyVisitsLatest : null,
+    globalRank,
+    countryRank,
+    categoryRank,
+    topCountryShares: Array.isArray(item.topCountryShares) ? item.topCountryShares : [],
+    trafficSources,
+    isSmall: item.isSmall ?? null,
+    isDataFromGa: item.isDataFromGa ?? null,
+    category: item.category || null
+  };
 }

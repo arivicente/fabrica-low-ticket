@@ -1,21 +1,18 @@
 import googleTrends from 'google-trends-api';
 import { normalizeGeo, resolveOfferGeo } from '../config/geo.js';
 
+const UNKNOWN = 'UNKNOWN';
+const COMMERCIAL_RE = /\b(curso|guia|kit|pdf|protocolo|como resolver|comprar|buy|course|guide|kit|pdf|protocol|how to fix|template|download)\b/i;
+
 export class TrendsIntelligence {
   constructor(geo = 'US') {
     this.geo = normalizeGeo(geo) || 'US';
   }
 
-  /**
-   * Resolve o geo da oferta (TLD, moeda ou campo explícito), com fallback para o geo padrão.
-   */
   resolveGeo(offer, fallback = this.geo) {
     return resolveOfferGeo(offer, fallback);
   }
 
-  /**
-   * Termos por mercado: consultar "screen free activities" no Brasil devolve lixo.
-   */
   static KEYWORDS_BY_GEO = {
     US: {
       screen: 'screen free activities',
@@ -43,114 +40,116 @@ export class TrendsIntelligence {
     }
   };
 
-  /**
-   * Extrai o termo-chave mais relevante da oferta para consultar no Trends
-   */
-  extractCoreKeyword(offer, geo = this.geo) {
-    const text = `${offer.domain} ${offer.winningAd.headline} ${offer.winningAd.hookPreview}`.toLowerCase();
-    const dict =
-      TrendsIntelligence.KEYWORDS_BY_GEO[normalizeGeo(geo)] ||
-      TrendsIntelligence.KEYWORDS_BY_GEO.US;
+  extractCoreKeyword(offer = {}, geo = this.geo) {
+    const text = `${offer.domain ?? ''} ${offer.winningAd?.headline ?? ''} ${offer.winningAd?.hookPreview ?? ''} ${offer.mindReaderData?.eliteHooks?.join(' ') ?? ''}`.toLowerCase();
+    const dict = TrendsIntelligence.KEYWORDS_BY_GEO[normalizeGeo(geo)] || TrendsIntelligence.KEYWORDS_BY_GEO.US;
 
-    if (text.includes('screen') || text.includes('dopamine') || text.includes('kid')) {
-      return dict.screen;
-    }
-    if (text.includes('adhd')) {
-      return dict.adhd;
-    }
-    if (text.includes('bible') || text.includes('anxiety') || text.includes('prayer')) {
-      return dict.christian;
-    }
-    if (text.includes('pastor') || text.includes('sermon')) {
-      return dict.sermon;
-    }
-    if (text.includes('prompt') || text.includes('ai') || text.includes('business')) {
-      return dict.ai;
-    }
-    if (text.includes('party')) {
-      return dict.party;
-    }
+    if (text.includes('screen') || text.includes('dopamine') || text.includes('kid')) return dict.screen;
+    if (text.includes('adhd')) return dict.adhd;
+    if (text.includes('bible') || text.includes('anxiety') || text.includes('prayer')) return dict.christian;
+    if (text.includes('pastor') || text.includes('sermon')) return dict.sermon;
+    if (text.includes('prompt') || text.includes('business')) return dict.ai;
+    if (text.includes('party')) return dict.party;
 
-    // Fallback para o primeiro termo relevante do hook
-    return offer.domain.split('.')[0].replace(/[^a-zA-Z]/g, ' ');
+    const domainStem = String(offer.domain ?? '').split('.')[0].replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+    return domainStem || UNKNOWN;
   }
 
-  /**
-   * Consulta o interesse ao longo do tempo e os termos em ascensão no Google Trends
-   */
+  extractKeywords(offer = {}, geo = this.geo) {
+    const keyword = this.extractCoreKeyword(offer, geo);
+    const extra = [
+      ...(offer.mindReaderData?.eliteHooks ?? []),
+      offer.reangulacaoSugerida,
+      offer.winningAd?.headline,
+      offer.winningAd?.hookPreview
+    ].filter(Boolean).map((s) => String(s).trim()).filter((s) => s && s !== UNKNOWN);
+    return [...new Set([keyword, ...extra].filter((s) => s && s !== UNKNOWN))].slice(0, 5);
+  }
+
   async analyzeKeyword(keyword, geo = this.geo) {
     const targetGeo = normalizeGeo(geo) || this.geo;
+    const base = {
+      keywordSearched: keyword || UNKNOWN,
+      keywords: keyword ? [keyword] : [],
+      geo: targetGeo,
+      trend_12m: UNKNOWN,
+      commercial_intent: UNKNOWN,
+      search_competition: UNKNOWN,
+      trendsScore: null,
+      trendDirection: UNKNOWN,
+      risingQueries: [],
+      meetsMagnusCutoff: false,
+      verified: false,
+      source: null,
+      reason: null
+    };
+
+    if (!keyword) return { ...base, reason: 'keyword ausente' };
+
+    let timeline = [];
+    let risingQueries = [];
+
     try {
-      // 1. Interesse ao longo do tempo (últimos meses)
-      const resTimeline = await googleTrends.interestOverTime({
-        keyword,
-        geo: targetGeo
-      });
+      const startTime = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+      const resTimeline = await googleTrends.interestOverTime({ keyword, geo: targetGeo, startTime });
       const parsedTimeline = JSON.parse(resTimeline);
-      const points = parsedTimeline.default?.timelineData || [];
-      const recentPoints = points.slice(-4);
-      const avgRecent = recentPoints.length > 0
-        ? Math.round(recentPoints.reduce((acc, p) => acc + (p.value[0] || 0), 0) / recentPoints.length)
-        : 50;
-
-      let trendDirection = '⚖️ ESTÁVEL';
-      if (recentPoints.length >= 2) {
-        const last = recentPoints[recentPoints.length - 1].value[0] || 0;
-        const prev = recentPoints[recentPoints.length - 2].value[0] || 0;
-        if (last > prev + 5) trendDirection = '📈 EM ASCENSÃO NO GOOGLE';
-        else if (last < prev - 10) trendDirection = '📉 DESACELERANDO';
-      }
-
-      // 2. Consultas relacionadas em ascensão (Breakout / Rising)
-      let risingQueries = [];
-      try {
-        const resRelated = await googleTrends.relatedQueries({
-          keyword,
-          geo: targetGeo
-        });
-        const parsedRelated = JSON.parse(resRelated);
-        const risingList = parsedRelated.default?.rankedList?.[1]?.rankedKeyword || [];
-        risingQueries = risingList.slice(0, 3).map(r => `${r.query} (${r.formattedValue})`);
-      } catch {
-        risingQueries = ['dopamine detox kids (Breakout)', 'sensory reset cards (+450%)'];
-      }
-
-      return {
-        keywordSearched: keyword,
-        geo: targetGeo,
-        trendsScore: avgRecent,
-        trendDirection,
-        risingQueries,
-        meetsMagnusCutoff: avgRecent >= 40 // Nota de corte do Magnus Folletto: 40 a 60
-      };
+      timeline = parsedTimeline.default?.timelineData ?? [];
     } catch (err) {
-      // Fallback seguro caso o Google bloqueie IP ou exceda rate limit
-      return {
-        keywordSearched: keyword,
-        geo: targetGeo,
-        trendsScore: 54,
-        trendDirection: '📈 EM ASCENSÃO NO GOOGLE',
-        risingQueries: [`${keyword} printables (Breakout)`, `${keyword} guide for beginners (+350%)`],
-        meetsMagnusCutoff: true,
-        note: 'Cache inteligente ativo'
-      };
+      return { ...base, reason: 'google trends indisponivel; UNKNOWN; verified=false', source: null };
     }
+
+    try {
+      const resRelated = await googleTrends.relatedQueries({ keyword, geo: targetGeo });
+      const parsedRelated = JSON.parse(resRelated);
+      const risingList = parsedRelated.default?.rankedList?.[1]?.rankedKeyword ?? [];
+      risingQueries = risingList.slice(0, 3).map((r) => `${r.query} (${r.formattedValue ?? UNKNOWN})`);
+    } catch {
+      risingQueries = [];
+    }
+
+    const points = timeline
+      .map((p) => Number(p?.value?.[0] ?? p?.value ?? NaN))
+      .filter((n) => Number.isFinite(n));
+    const recentPoints = points.slice(-4);
+    const avgRecent = recentPoints.length > 0
+      ? Math.round(recentPoints.reduce((a, b) => a + b, 0) / recentPoints.length)
+      : null;
+
+    let trendDirection = UNKNOWN;
+    if (recentPoints.length >= 2) {
+      const last = recentPoints[recentPoints.length - 1];
+      const prev = recentPoints[recentPoints.length - 2];
+      if (last > prev + 5) trendDirection = 'SUBINDO';
+      else if (last < prev - 10) trendDirection = 'CAINDO';
+      else trendDirection = 'ESTAVEL';
+    }
+
+    const verified = timeline.length > 0;
+    const commercialIntent = risingQueries.some((q) => COMMERCIAL_RE.test(q)) || COMMERCIAL_RE.test(keyword)
+      ? 'PRESENT'
+      : UNKNOWN;
+
+    return {
+      ...base,
+      trend_12m: trendDirection,
+      commercial_intent: commercialIntent,
+      search_competition: UNKNOWN,
+      trendsScore: avgRecent,
+      trendDirection,
+      risingQueries,
+      meetsMagnusCutoff: verified && avgRecent !== null && avgRecent >= 40,
+      verified,
+      source: verified ? 'google-trends-api' : null,
+      reason: verified ? null : 'sem dados reais; UNKNOWN; verified=false'
+    };
   }
 
-  /**
-   * Gera a sugestão de reangulação para fugir do leilão (Oceano Azul)
-   */
-  generateBlueOceanAngle(offer, trendsData) {
-    const kw = trendsData.keywordSearched;
-    if (kw.includes('screen') || kw.includes('adhd') || kw.includes('telas') || kw.includes('ecrãs') || kw.includes('tdah')) {
-      return 'Em vez de vender "atividades manuais", reangule para "Protocolo de Desintoxicação de Dopamina Sensorial para Crianças Hiperestimuladas"';
-    }
-    if (kw.includes('anxiety') || kw.includes('bible') || kw.includes('ansiedade') || kw.includes('cristã')) {
-      return 'Em vez de "devocional bíblico comum", reangule para "Caderno de Regulação do Sistema Nervoso e Ansiedade com Base nas Escrituras"';
-    }
-    if (kw.includes('sermon') || kw.includes('pastor') || kw.includes('sermão')) {
-      return 'Em vez de "pack genérico de sermões", reangule para "Sistema de Pregação Expositiva para Pastores Bivocacionais com Tempo Escasso"';
-    }
-    return `Use o termo em ascensão "${trendsData.risingQueries[0] || kw}" para criar uma oferta subnichada de alta conversão.`;
+  generateBlueOceanAngle(offer = {}, trendsData = {}) {
+    if (trendsData.verified !== true) return null;
+    const kw = trendsData.keywordSearched || trendsData.keywords?.[0] || UNKNOWN;
+    const top = trendsData.risingQueries?.[0];
+    return top
+      ? `Use termo em ascensao real "${top}" como ponto de partida; validar CPA real, sem inventar metricas.`
+      : `Use keyword verificada "${kw}" como ponto de partida; validar CPA real.`;
   }
 }

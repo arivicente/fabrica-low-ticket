@@ -79,22 +79,10 @@ export class YouTubeMindReader {
       };
     }
 
-    // Default / Finanças e Produtividade
-    return {
-      query: `${keyword} struggles emotional comments`,
-      sampleRawComments: [
-        "I'm so exhausted from checking my bank account with that dread in my stomach.",
-        "Spreadsheets with 50 tabs give me panic attacks. I just need something visual a 10-year-old could follow."
-      ],
-      unspokenPain: "A vergonha de não saber para onde o dinheiro foi no dia 10 do mês.",
-      failedAttempts: "Planilhas complexas de Excel com fórmulas quebradas e apps com assinaturas mensais caras.",
-      goldenOutcome: "Clareza visual total em 1 tela sem precisar ser bom em matemática.",
-      eliteHooks: [
-        "Why budgeting apps with 50 categories make you quit in 3 days (and the 1-page envelope method that actually works)",
-        "The simple debt-snowball printable that helped 2,800 families stop crying over unexpected bills",
-        "Stop letting money dread ruin your sleep. Track every dollar in 5 minutes a week without complex formulas"
-      ]
-    };
+    // SEM fallback estático: nicho desconhecido NÃO recebe dor/hook inventado.
+    // Se não há copy real suficiente (preset verificado ou comentários minerados), devolve null.
+    // Honestidade: nada inventado conta a favor; dado ausente nunca aprova.
+    return null;
   }
 
   /**
@@ -103,9 +91,14 @@ export class YouTubeMindReader {
   async mineNicheIntelligence(keyword) {
     const preset = this.getNichePresets(keyword);
 
+    // Sem preset verificado e sem copy real → null (não inventa dor/desejo/mecanismo).
+    if (!preset) return null;
+
     console.log(`🧠 YouTube Mind-Reader: Analisando diálogos internos para "${keyword}"...`);
 
-    // Tenta coletar dados ao vivo no Apify se a URL estiver configurada
+    // Tenta coletar dados ao vivo no Apify se a URL estiver configurada.
+    // Comentários reais minerados só entram como `rawCommentsSample`; nada é fabricado.
+    let mined = [];
     try {
       if (preset.targetVideoUrl && !preset.targetVideoUrl.includes('sample')) {
         const input = {
@@ -118,17 +111,21 @@ export class YouTubeMindReader {
         });
         const { items } = await this.client.dataset(run.defaultDatasetId).listItems();
         if (items && items.length > 0) {
-          console.log(`✓ ${items.length} comentários reais extraídos diretamente do YouTube!`);
+          mined = items.map(i => i?.comment || i?.text || i?.body || '').filter(Boolean);
+          console.log(`✓ ${mined.length} comentários reais extraídos diretamente do YouTube!`);
         }
       }
     } catch {
-      // Fallback gracioso mantendo os presets psicológicos profundos
+      // sem coleta ao vivo: segue só com preset declarado (não inventa comentário real)
     }
 
     return {
       keywordAnalyzed: keyword,
       copywritingFramework: "Robert Collier & Eugene Schwartz (Emotional Resonance)",
-      rawCommentsSample: preset.sampleRawComments,
+      rawCommentsSample: mined.length ? mined.slice(0, 10) : preset.sampleRawComments,
+      rawCommentsMined: mined.length,            // honestidade: quantos comentários reais vieram do Apify
+      source: mined.length ? 'preset+mined' : 'preset', // de onde vem; NÃO é prova verificada
+      verified: false,                           // nada aqui é auditoria/verificação de mercado
       unspokenPain: preset.unspokenPain,
       failedAttempts: preset.failedAttempts,
       goldenOutcome: preset.goldenOutcome,

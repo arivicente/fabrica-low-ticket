@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "description": "Matriz Perene de 20 Pilares (10 Dores + 10 Desejos). Pilares humanos perenes para classificar ofertas. Classificação por palavra-chave é sinal, NÃO prova de mercado. Oferta que não se encaixa em nenhum pilar é descartada na raiz (não inventada).",
+  "languages": ["pt", "en", "es", "fr", "de"],
+  "pillars": [
+    {
+      "id": "PAIN_ANXIETY_SLEEP",
+      "type": "dor",
+      "name": "Ansiedade / Sono",
+      "keywords": {
+        "pt": ["ansiedade", "insonia", "sono", "panico", "estresse", "nervoso", "preocupacao"],
+        "en": ["anxiety", "insomnia", "sleep", "panic", "stress", "nervous", "worried"],
+        "es": ["ansiedad", "insomnio", "sueno", "panico", "estres", "nervioso", "preocupacion"],
+        "fr": ["anxiete", "insomnie", "sommeil", "panique", "stress", "nerveux"],
+        "de": ["angst", "schlaflosigkeit", "schlaf", "panik", "stress", "nervos"]
+      }
+    },
+    {
+      "id": "PAIN_DEBTS_FINANCE",
+      "type": "dor",
+      "name": "Dívidas / Finanças",
+      "keywords": {
+        "pt": ["divida", "dividas", "endividamento", "financas", "conta", "contas", "nao sobra dinheiro", "sem dinheiro", "juros", "negativado"],
+        "en": ["debt", "debts", "overdue", "finances", "bills", "no money", "can't afford", "cannot afford", "interest", "in debt"],
+        "es": ["deuda", "deudas", "endeudamiento", "finanzas", "facturas", "sin dinero", "no puedo pagar", "intereses"],
+        "fr": ["dette", "dettes", "endettement", "finances", "factures", "sans argent", "interets"],
+        "de": ["schulden", "insolvenz", "finanzen", "rechnungen", "ohne geld", "zinsen"]
+      }
+    },
+    {
+      "id": "PAIN_PARENTAL_GUILT_SCREENS_ADHD",
+      "type": "dor",
+      "name": "Culpa Parental / Telas / TDAH",
+      "keywords": {
+        "pt": ["culpa", "telas", "tela", "celular", "screen time", "tdah", "tdh", "disfuncao executiva", "mae", "pai", "filho", "filha", "pais", "paiso", "educacao infantil", "berrao", "birra"],
+        "en": ["guilt", "screens", "screen time", "adhd", "executive dysfunction", "mom", "mother", "dad", "father", "kid", "kids", "child", "parenting", "toddler", "tantrum"],
+        "es": ["culpa", "pantallas", "tdah", "mama", "papa", "hijo", "hija", "crisis", "berrinche"],
+        "fr": ["culpabilite", "ecrans", "tdah", "maman", "papa", "enfant", "crise"],
+        "de": ["schuldgefuhl", "bildschirm", "adhs", "mutter", "vater", "kind", "kinder"]
+      }
+    },
+    {
+      "id": "PAIN_CHRONIC_PAIN_INFLAMMATION",
+      "type": "dor",
+      "name": "Dores Crônicas / Inflamação",
+      "keywords": {
+        "pt": ["dor cronica", "dor", "inflamacao", "artrite", "artrose", "fibromialgia", "lombalgia", "ciatica", "coluna", "joelho", "articulacao"],
+        "en": ["chronic pain", "pain", "inflammation", "arthritis", "fibromyalgia", "back pain", "sciatica", "joint", "knee"],
+        "es": ["dolor cronico", "dolor", "inflamacion", "artritis", "fibromialgia", "lumbalgia", "articulacion"],
+        "fr": ["douleur chronique", "douleur", "inflammation", "arthrite", "fibromyalgie", "articulation"],
+        "de": ["chronischer schmerz", "schmerz", "entzundung", "arthritis", "fibromyalgie", "gelenk"]
+      }
+    },
+    {
+      "id": "PAIN_PROFESSIONAL_OVERLOAD_TIME",
+      "type": "dor",
+      "name": "Sobrecarga Profissional / Tempo",
+      "keywords": {
+        "pt": ["sobrecarga", "tempo", "produtividade", "burnout", "esgotamento", "trabalho", "jornada", "nao tenho tempo", "sem tempo", "tarefas"],
+        "en": ["overwhelmed", "time", "productivity", "burnout", "overwork", "no time", "workload", "too busy", "tasks"],
+        "es": ["sobrecarga", "tiempo", "productividad", "agotamiento", "trabajo", "sin tiempo", "tareas"],
+        "fr": ["surmenage", "temps", "productivite", "burnout", "surcharge", "sans temps", "taches"],
+        "de": ["uberlastung", "zeit", "produktivitat", "burnout", "arbeitsbelastung", "keine zeit", "aufgaben"]
+      }
+    },
+    {
+      "id": "PAIN_TECH_ERRORS_FINES_TAXES",
+      "type": "dor",
+      "name": "Erros Técnicos / Multas / Impostos",
+      "keywords": {
+        "pt": ["erro", "erros", "multa", "multas", "imposto", "impostos", "tributo", "declaracao", "fiscal", "malha fina", "glosa", "penalidade"],
+        "en": ["error", "errors", "fine", "fines", "penalty", "tax", "taxes", "filing", "audit", "violation"],
+        "es": ["error", "errores", "multa", "multas", "impuesto", "impuestos", "declaracion", "fiscal", "penalizacion"],
+        "fr": ["erreur", "erreurs", "amende", "amendes", "impot", "impots", "declaration", "fiscal", "penalite"],
+        "de": ["fehler", "bussgeld", "strafe", "steuer", "steuern", "steuererklarung", "prufung"]
+      }
+    },
+    {
+      "id": "PAIN_RELATIONSHIP_CRISIS",
+      "type": "dor",
+      "name": "Crises de Relacionamento",
+      "keywords": {
+        "pt": ["relacionamento", "relacao", "separacao", "divorcio", "briga", "casamento", "conflito", "traicao", "ex", "fim de relacionamento"],
+        "en": ["relationship", "breakup", "divorce", "separation", "marriage", "conflict", "cheating", "ex", "relationship issues"],
+        "es": ["relacion", "relacionamiento", "separacion", "divorcio", "pareja", "conflicto", "infidelidad"],
+        "fr": ["relation", "rupture", "divorce", "separation", "conflit", "infidelite"],
+        "de": ["beziehung", "trennung", "scheidung", "konflikt", "ehecrisis"]
+      }
+    },
+    {
+      "id": "PAIN_MENOPAUSE_HORMONAL_45",
+      "type": "dor",
+      "name": "Menopausa / Hormonal 45+",
+      "keywords": {
+        "pt": ["menopausa", "menopausa 45", "hormonal", "climaterio", "sintomas hormonais", "ondas de calor", "tfog", "45 anos", "perimenopausa"],
+        "en": ["menopause", "perimenopause", "hormonal", "hot flashes", "symptoms", "45+", "hormonal changes"],
+        "es": ["menopausia", "perimenopausia", "hormonal", "sofocos", "cambios hormonales"],
+        "fr": ["menopause", "perimenopause", "hormonal", "bouffees de chaleur", "changements hormonaux"],
+        "de": ["wechseljahre", "perimenopause", "hormonell", "hitzewallungen", "hormonelle veranderungen"]
+      }
+    },
+    {
+      "id": "PAIN_HOME_CHAOS_ROUTINE",
+      "type": "dor",
+      "name": "Caos Doméstico / Rotina",
+      "keywords": {
+        "pt": ["casa", "domestico", "rotina", "arrumacao", "organizacao", "faxina", "limpeza", "tarefas domesticas", "bagunca", "cozinha"],
+        "en": ["home", "household", "routine", "clutter", "chores", "cleaning", "mess", "organizing", "kitchen"],
+        "es": ["casa", "hogar", "rutina", "desorden", "tareas domesticas", "limpieza", "ordenar"],
+        "fr": ["maison", "menage", "routine", "desordre", "taches menageres", "nettoyage"],
+        "de": ["haushalt", "routine", "unordnung", "hausarbeit", "putzen", "ordnung"]
+      }
+    },
+    {
+      "id": "PAIN_GRIEF_EMPTY_SPIRIT",
+      "type": "dor",
+      "name": "Luto / Vazio Espiritual",
+      "keywords": {
+        "pt": ["luto", "vazio", "espiritual", "tristeza", "perda", "saudade", "depressao", "solidao", "sentido da vida"],
+        "en": ["grief", "emptiness", "spiritual", "loss", "sadness", "loneliness", "depression", "meaning"],
+        "es": ["duelo", "vacio", "espiritual", "tristeza", "perdida", "soledad"],
+        "fr": ["deuil", "vide", "spirituel", "tristesse", "perte", "solitude"],
+        "de": ["trauer", "leere", "spirituell", "traurigkeit", "verlust", "einsamkeit"]
+      }
+    },
+    {
+      "id": "DESIRE_EXTRA_INCOME_HOME_OFFICE",
+      "type": "desejo",
+      "name": "Renda Extra / Home Office",
+      "keywords": {
+        "pt": ["renda extra", "renda", "home office", "trabalho remoto", "renda adicional", "freelancer", "ganhar dinheiro", "empreender", "autonomo"],
+        "en": ["extra income", "side hustle", "home office", "remote work", "make money", "freelance", "passive income", "entrepreneur"],
+        "es": ["ingresos extra", "ingresos adicionales", "trabajo remoto", "ganar dinero", "freelance", "emprender", "autonomo"],
+        "fr": ["revenu supplementaire", "teletravail", "gagner de l'argent", "freelance", "revenus passifs", "entrepreneuriat"],
+        "de": ["nebenverdienst", "homeoffice", "fernarbeit", "geld verdienen", "freiberuflich", "selbstandig"]
+      }
+    },
+    {
+      "id": "DESIRE_AESTHETIC_WEIGHT_LOSS",
+      "type": "desejo",
+      "name": "Estética / Emagrecimento",
+      "keywords": {
+        "pt": ["estetica", "emagrecer", "emagrecimento", "peso", "aparencia", "beleza", "corpo", "pele", "rejuvenescimento"],
+        "en": ["aesthetic", "weight loss", "lose weight", "beauty", "slim", "body", "skin", "anti-aging", "appearance"],
+        "es": ["estetica", "adelgazar", "perder peso", "peso", "belleza", "piel", "cuerpo", "rejuvenecer"],
+        "fr": ["esthetique", "amincir", "perdre du poids", "beaute", "peau", "corps", "rajeunir"],
+        "de": ["asthetik", "abnehmen", "schonheit", "haut", "korper", "jugendlich"]
+      }
+    },
+    {
+      "id": "DESIRE_PARENTAL_PRIDE_EDUCATION",
+      "type": "desejo",
+      "name": "Orgulho / Educação dos Filhos",
+      "keywords": {
+        "pt": ["educacao", "filhos", "orgulho", "aprender", "escola", "alfabetizacao", "desenvolvimento infantil", "mae", "pai"],
+        "en": ["education", "kids", "pride", "learn", "school", "reading", "child development", "parenting"],
+        "es": ["educacion", "hijos", "orgullo", "aprender", "escuela", "desarrollo infantil"],
+        "fr": ["education", "enfants", "fierté", "apprendre", "ecole", "developpement"],
+        "de": ["bildung", "kinder", "stolz", "lernen", "schule", "entwicklung"]
+      }
+    },
+    {
+      "id": "DESIRE_NEW_SKILL_FAST",
+      "type": "desejo",
+      "name": "Nova Habilidade Rápida",
+      "keywords": {
+        "pt": ["habilidade", "aprender", "curso", "rapido", "dominar", "aprender a", "ensino", "mentoria", "metodo"],
+        "en": ["skill", "learn", "course", "fast", "master", "training", "method", "coaching"],
+        "es": ["habilidad", "aprender", "curso", "rapido", "dominar", "formacion", "metodo"],
+        "fr": ["competence", "apprendre", "cours", "rapide", "maitriser", "formation", "methode"],
+        "de": ["fähigkeit", "lernen", "kurs", "schnell", "beherrschen", "training", "methode"]
+      }
+    },
+    {
+      "id": "DESIRE_FOCUS_HIGH_PERFORMANCE",
+      "type": "desejo",
+      "name": "Foco / Alta Performance",
+      "keywords": {
+        "pt": ["foco", "produtividade", "performance", "concentracao", "desempenho", "eficiencia", "resultados"],
+        "en": ["focus", "performance", "productivity", "concentration", "efficiency", "results", "high performance"],
+        "es": ["enfoque", "foco", "rendimiento", "productividad", "concentracion", "eficiencia"],
+        "fr": ["concentration", "performance", "productivite", "efficacite", "resultats"],
+        "de": ["fokus", "leistung", "produktivitat", "konzentration", "effizienz", "ergebnisse"]
+      }
+    },
+    {
+      "id": "DESIRE_FAMILY_CONNECTION",
+      "type": "desejo",
+      "name": "Conexão Familiar",
+      "keywords": {
+        "pt": ["familia", "conexao", "convivencia", "relacao familiar", "casa", "pais", "filhos", "qualidade de vida"],
+        "en": ["family", "connection", "bonding", "family time", "kids", "parents", "together"],
+        "es": ["familia", "conexion", "convivencia", "tiempo en familia", "padres", "hijos"],
+        "fr": ["famille", "lien", "temps en famille", "parents", "enfants"],
+        "de": ["familie", "verbundenheit", "familienzeit", "eltern", "kinder"]
+      }
+    },
+    {
+      "id": "DESIRE_PROFESSIONAL_AUTONOMY",
+      "type": "desejo",
+      "name": "Autonomia Profissional",
+      "keywords": {
+        "pt": ["autonomia", "independencia", "liberdade", "profissional", "carreira", "trabalho", "proprio negocio", "empreendedor"],
+        "en": ["autonomy", "independence", "freedom", "professional", "career", "own business", "entrepreneur"],
+        "es": ["autonomia", "independencia", "libertad", "profesional", "carrera", "negocio propio"],
+        "fr": ["autonomie", "independance", "liberte", "professionnel", "carriere", "entreprise"],
+        "de": ["autonomie", "unabhangigkeit", "freiheit", "beruflich", "karriere", "eigenes unternehmen"]
+      }
+    },
+    {
+      "id": "DESIRE_PREVENTIVE_HEALTH_LONGEVITY",
+      "type": "desejo",
+      "name": "Saúde Preventiva / Longevidade",
+      "keywords": {
+        "pt": ["saude", "preventiva", "longevidade", "envelhecer bem", "imunidade", "energia", "vitalidade", "checkup"],
+        "en": ["health", "preventive", "longevity", "wellness", "immunity", "energy", "vitality", "aging well"],
+        "es": ["salud", "preventiva", "longevidad", "envejecer bien", "inmunidad", "energia", "vitalidad"],
+        "fr": ["sante", "preventive", "longévité", "bien-vieillir", "immunité", "energie", "vitalite"],
+        "de": ["gesundheit", "präventiv", "langlebigkeit", "immunität", "energie", "vitalität"]
+      }
+    },
+    {
+      "id": "DESIRE_SPIRITUALITY_PURPOSE",
+      "type": "desejo",
+      "name": "Espiritualidade / Propósito",
+      "keywords": {
+        "pt": ["espiritualidade", "proposito", "sentido", "fe", "meditacao", "mindfulness", "oracao", "transcendencia"],
+        "en": ["spirituality", "purpose", "meaning", "faith", "meditation", "mindfulness", "prayer", "soul"],
+        "es": ["espiritualidad", "proposito", "sentido", "fe", "meditacion", "mindfulness", "oracion"],
+        "fr": ["spiritualite", "but", "sens", "foi", "meditation", "priere"],
+        "de": ["spiritualität", "sinn", "glaube", "meditation", "achtsamkeit", "gebet"]
+      }
+    },
+    {
+      "id": "DESIRE_CREATIVITY_HOBBIES",
+      "type": "desejo",
+      "name": "Criatividade / Hobbies Manuais",
+      "keywords": {
+        "pt": ["criatividade", "hobby", "manual", "artesanato", "desenho", "musica", "pintura", "bricolagem", "reciclagem"],
+        "en": ["creativity", "hobby", "crafts", "handmade", "drawing", "music", "painting", "diy", "knitting"],
+        "es": ["creatividad", "hobby", "manualidades", "dibujo", "musica", "pintura", "manualidad"],
+        "fr": ["creativite", "loisir", "artisanat", "dessin", "musique", "peinture", "tricot"],
+        "de": ["kreativitat", "hobby", "handarbeit", "zeichnen", "musik", "malen", "basteln"]
+      }
+    }
+  ]
+}

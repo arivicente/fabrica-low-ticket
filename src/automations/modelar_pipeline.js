@@ -6,6 +6,8 @@ import { BitbucketService } from './bitbucket_service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const UNKNOWN = 'UNKNOWN';
+const S05_4_READY_FOR_TRAFFIC = 'S05.4_READY_FOR_TRAFFIC';
 
 export class ModelarPipeline {
   constructor() {
@@ -14,86 +16,82 @@ export class ModelarPipeline {
     this.masterTemplatePath = path.join(__dirname, '..', 'templates', 'master_template.html');
   }
 
-  /**
-   * Executa a modelagem completa de uma oferta a partir do seu ID
-   */
-  async execute(offerId) {
+  async execute(offerId, options = {}) {
     console.log(`\n======================================================`);
     console.log(`⚙️ PIPELINE DE PROTOTIPAGEM: MODELANDO OFERTA ${offerId}`);
     console.log(`======================================================`);
 
     const offer = this.store.getOfferById(offerId);
-    if (!offer) {
-      throw new Error(`Oferta com ID "${offerId}" não foi encontrada no cofre do Minerador.`);
-    }
+    if (!offer) throw new Error(`Oferta com ID "${offerId}" não foi encontrada no cofre do Minerador.`);
 
-    const cleanDomain = offer.domain
+    const cleanDomain = String(offer.domain ?? 'unknown')
       .replace(/^www\./, '')
       .replace(/\.[a-z]{2,}$/i, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-      .toLowerCase();
+      .toLowerCase() || 'unknown';
     const slug = `${cleanDomain}-us-${Date.now().toString().slice(-4)}`;
 
     const projectRoot = path.join(__dirname, '..', '..');
     const offersRoot = process.env.OFFERS_OUTPUT_DIR
       ? path.resolve(projectRoot, process.env.OFFERS_OUTPUT_DIR)
-      : path.resolve(projectRoot, '..', 'ofertas-low-ticket', '01-incubadora');
+      : path.resolve(projectRoot, '..', '03-ofertas', 'incubadora');
     const outputDir = path.join(offersRoot, slug);
 
-    if (!fs.existsSync(outputDir)) {
-      fs.mkdirSync(path.join(outputDir, 'public'), { recursive: true });
-      fs.mkdirSync(path.join(outputDir, 'ads'), { recursive: true });
-    }
+    fs.mkdirSync(path.join(outputDir, 'public'), { recursive: true });
+    fs.mkdirSync(path.join(outputDir, 'ads'), { recursive: true });
 
     console.log(`📂 Diretório de trabalho criado: ${outputDir}`);
-    console.log(`🎯 Oferta Alvo: ${offer.domain} | Escala Score: ${offer.escalaScore}`);
+    console.log(`🎯 Oferta Alvo: ${offer.domain ?? UNKNOWN} | Escala Score: ${offer.escalaScore ?? UNKNOWN}`);
 
-    // 1. Tenta raspar a LP concorrente ou usa o Fallback Mestre (Mega Inventors)
-    let pageData = await this.extractOrFallback(offer);
-
-    // 2. Renderiza a Landing Page a partir do template mestre
+    const pageData = await this.extractOrFallback(offer);
     const renderedHtml = this.renderLandingPage(pageData, offer);
     const htmlPath = path.join(outputDir, 'public', 'index.html');
     fs.writeFileSync(htmlPath, renderedHtml, 'utf8');
-    console.log(`✅ Landing Page de alta conversão gerada em: ${htmlPath}`);
 
-    // 3. Gera os 3 Criativos Estáticos de Validação Rápida (Foco R$ 1k líq./dia)
     const adCopies = this.generateAdCopies(offer, pageData);
     const adsFile = path.join(outputDir, 'ads', 'campaign_ready_creatives.json');
     fs.writeFileSync(adsFile, JSON.stringify(adCopies, null, 2), 'utf8');
-    console.log(`✅ 3 Criativos estáticos e cópias de anúncio gerados em: ${adsFile}`);
 
-    // 4. Integração Bitbucket (Criação de Repositório + Commit)
-    const bitbucketResult = await this.bitbucket.createRepository(slug, true);
-    this.bitbucket.pushLocalToBitbucket(outputDir, slug, bitbucketResult.cloneUrl);
+    // Nada e publicado automaticamente. Bitbucket so com portao humano S05.4.
+    let bitbucketRepo = null;
+    const bitbucketAllowed =
+      options.bitbucketPush === true &&
+      options.gate === S05_4_READY_FOR_TRAFFIC &&
+      (options.approved === true || options.s05_4_approved === true) &&
+      Boolean(options.approved_by || options.approvedBy || options.humanApproved === true);
 
-    // 5. Gera o relatório consolidado de entrega
+    if (bitbucketAllowed) {
+      const bitbucketResult = await this.bitbucket.createRepository(slug, true);
+      await this.bitbucket.pushLocalToBitbucket(outputDir, slug, bitbucketResult.cloneUrl);
+      bitbucketRepo = bitbucketResult.htmlUrl || bitbucketResult.cloneUrl || null;
+    }
+
     const summary = {
       offerId,
       slug,
       outputDir,
-      targetUrlOriginal: offer.targetUrl,
-      bitbucketRepo: bitbucketResult.htmlUrl || bitbucketResult.cloneUrl,
+      targetUrlOriginal: offer.targetUrl ?? null,
+      bitbucketRepo,
+      bitbucketPushed: bitbucketAllowed,
+      requiredGate: S05_4_READY_FOR_TRAFFIC,
       landingPageFile: htmlPath,
       adsReadyCount: adCopies.length,
-      creativesSummary: adCopies.map(a => a.adName),
+      creativesSummary: adCopies.map((a) => a.adName),
       instructions: [
-        '1. A página foi modelada utilizando a estrutura comprovada de alta conversão do Mega Inventors como base.',
-        '2. O repositório foi criado e commitado no Bitbucket.',
-        '3. Os 3 criativos de validação rápida estão prontos na pasta /ads para subir na Meta Ad Library.'
+        '1. Revisar page + ads + checkout; S05.3_MAKER_CHECKER_AUDIT precisa aprovar.',
+        '2. Nenhum push Bitbucket, Stripe live ou tráfego sem aprovacao humana S05.4_READY_FOR_TRAFFIC.',
+        '3. Publicar ativos em /<slug>/assets e usar checkout separado.'
       ],
       completedAt: new Date().toISOString()
     };
 
-    const summaryFile = path.join(outputDir, 'MODELING_REPORT.json');
-    fs.writeFileSync(summaryFile, JSON.stringify(summary, null, 2), 'utf8');
-
+    fs.writeFileSync(path.join(outputDir, 'MODELING_REPORT.json'), JSON.stringify(summary, null, 2), 'utf8');
     return summary;
   }
 
-  async extractOrFallback(offer) {
-    console.log(`🌐 Inspecionando Landing Page concorrente: ${offer.targetUrl}...`);
+  async extractOrFallback(offer = {}) {
+    console.log(`🌐 Inspecionando Landing Page concorrente: ${offer.targetUrl ?? 'n/d'}...`);
     let title = '';
     let headline = '';
     let description = '';
@@ -115,69 +113,76 @@ export class ModelarPipeline {
         if (h1Match) headline = h1Match[1].replace(/<[^>]+>/g, '').trim();
       }
     } catch (e) {
-      console.log(`ℹ️ Página concorrente com bloqueio ou lenta (${e.message}). Ativando modo modelo padrão Mega Inventors.`);
+      console.log(`ℹ️ Página concorrente com bloqueio ou lenta (${e.message}). Modo local sem fallback inventado.`);
     }
 
-    if (!headline) {
-      headline = offer.winningAd.headline || 'The Ultimate Hands-On Blueprint Pack';
-    }
+    const observedHeadline = offer.winningAd?.headline || '';
+    if (!headline) headline = observedHeadline || UNKNOWN;
+
+    const ticketRaw = offer.metrics?.ticketEstimado ?? UNKNOWN;
+    const ticket = ticketRaw && !['Desconhecido', 'Unknown', 'n/d', UNKNOWN].includes(String(ticketRaw)) ? ticketRaw : UNKNOWN;
 
     return {
-      title: title || `${offer.domain} | Exclusive Edition`,
-      headline: headline,
-      winningHook: offer.winningAd.hookPreview,
-      ticket: offer.metrics.ticketEstimado !== 'Desconhecido' ? offer.metrics.ticketEstimado : '$27'
+      title: title || `${offer.domain ?? 'unknown'}`,
+      headline,
+      description,
+      winningHook: offer.winningAd?.hookPreview ?? null,
+      ticket
     };
   }
 
-  renderLandingPage(pageData, offer) {
+  renderLandingPage(pageData = {}, offer = {}) {
     let masterHtml = fs.readFileSync(this.masterTemplatePath, 'utf8');
+    masterHtml = masterHtml.replace(/<title>.*?<\/title>/i, `<title>${pageData.title ?? ''}</title>`);
 
-    // Substitui títulos, headlines e referências de checkout preservando os componentes visuais
-    masterHtml = masterHtml.replace(
-      /<title>.*?<\/title>/i,
-      `<title>${pageData.title}</title>`
-    );
-
-    // Injeta nota de modelagem e metadados no topo
-    const metaInject = `\n  <!-- Modeled from: ${offer.domain} | Base: Mega Inventors High-Converting Architecture -->\n  <meta name="modeled-by" content="Antigravity SpyEngine">\n`;
+    // Metadados sem alegar qual agente modelou nem claims inventadas.
+    const metaInject = `\n  <!-- Modeled from: ${offer.domain ?? 'unknown'} -->\n`;
     masterHtml = masterHtml.replace('</head>', `${metaInject}</head>`);
 
+    // SEGURANCA: nenhuma chave hardcoded; env do usuario; vazio => desabilitado.
+    const stripePk = process.env.STRIPE_PK || process.env.STRIPE_PUBLISHABLE_KEY || '';
+    const metaPixelId = process.env.META_PIXEL_ID || '';
+    masterHtml = masterHtml.replaceAll('STRIPE_PK_PLACEHOLDER', stripePk);
+    masterHtml = masterHtml.replaceAll('{{META_PIXEL_ID}}', metaPixelId);
     return masterHtml;
   }
 
-  generateAdCopies(offer, pageData) {
-    const defaultHook = offer.winningAd.hookPreview.replace(/\.\.\.$/, '');
-    const hooks = offer.mindReaderData?.eliteHooks || [defaultHook, defaultHook, defaultHook];
-    const ticket = pageData.ticket;
+  generateAdCopies(offer = {}, pageData = {}) {
+    const observed = offer.winningAd?.hookPreview ? String(offer.winningAd.hookPreview).replace(/\.\.\.$/, '') : '';
+    const defaultHook = observed || UNKNOWN;
+    const hooks = (offer.mindReaderData?.eliteHooks ?? []).filter(Boolean);
+    const ticket = pageData.ticket ?? UNKNOWN;
+    const hook1 = hooks[0] || defaultHook;
+    const hook2 = hooks[1] || defaultHook;
+    const hook3 = hooks[2] || defaultHook;
 
     return [
       {
         adNumber: 1,
         adName: 'AD_01_YOUTUBE_RAW_EMOTION_STATIC',
         format: 'IMAGE_SQUARE_1080x1080',
-        headline: `Limited Time: Get Instant Access for ${ticket}`,
-        primaryText: `${hooks[0] || defaultHook}\n\nMost people think you need expensive tools or hours of frustration to see real results. But when you have this proven framework, everything changes.\n\n✅ 100% Practical & Instant Digital Download\n✅ Zero Fluff, Step-by-Step\n✅ Tested by 1,400+ Families\n\n👉 Tap the link below to get your full access before the offer ends!`,
+        headline: `Get Instant Access ${ticket === UNKNOWN ? '' : `for ${ticket}`}`.trim(),
+        primaryText: `${hook1}\n\nUsar somente hook real verificado; nao inventar metrica.\n\nInstant digital download.`,
         callToAction: 'ORDER_NOW',
-        visualConcept: 'Side-by-side comparison (The Frustrating Way vs. The 10-Minute Method) with clean typography and high-contrast badges.'
+        visualConcept: 'Clean comparison with verified proof only.'
       },
       {
         adNumber: 2,
         adName: 'AD_02_FAILED_ATTEMPTS_PATTERN_INTERRUPT',
         format: 'IMAGE_PORTRAIT_1080x1350',
         headline: 'Stop Guessing. Follow The Framework.',
-        primaryText: `${hooks[1] || 'If you are struggling with this, you are not alone.'}\n\nHere is what nobody tells you about getting results consistently...\n\nGrab the exact digital blueprint that over 2,400+ people are using every single day.\n\nGet instant access now for just ${ticket} today.`,
+        primaryText: `${hook2}\n\nHook verificado ou UNKNOWN.\n\nAccess if available.`,
         callToAction: 'LEARN_MORE',
-        visualConcept: 'Checklist style graphic with green checkmarks and yellow highlight markers.'
+        visualConcept: 'Checklist; no invented claims.'
       },
       {
         adNumber: 3,
         adName: 'AD_03_GOLDEN_OUTCOME_BUNDLE_OFFER',
         format: 'IMAGE_SQUARE_1080x1080',
-        headline: `Get The Complete Pack (${ticket} Today Only)`,
-        primaryText: `${hooks[2] || 'Everything you need in one single dashboard.'}\n\n• Core Blueprint & Templates\n• 5 Free Fast-Action Bonuses\n• Lifetime Updates Included\n\nClick below to lock in the special launch pricing before it expires!`,
+        headline: `Get The Complete Pack ${ticket === UNKNOWN ? '' : `(${ticket})`}`.trim(),
+        primaryText: `${hook3}\n\nNo invented bonuses. Real deliverables only.`,
         callToAction: 'GET_OFFER',
-        visualConcept: 'Photorealistic 3D bundle mockup showing device screens, printed cards, and "60% OFF" badge.'
+        visualConcept: 'Bundle mockup; no hardcoded keys.'
       }
     ];
   }

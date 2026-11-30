@@ -8,6 +8,7 @@ import { TrafficIntelligence } from '../analytics/traffic_intelligence.js';
 import { YouTubeMindReader } from '../analytics/youtube_mind_reader.js';
 import { UpsellFinder } from '../analytics/upsell_finder.js';
 import { verifyUrlIsLive } from '../analytics/url_verifier.js';
+import { inspectLandingPage, classifyOfferType } from '../analytics/lp_inspector.js';
 import { estimateEconomics } from '../analytics/economics.js';
 import { OffersStore } from '../database/store.js';
 import { WhatsAppService } from '../notifications/whatsapp_service.js';
@@ -46,7 +47,7 @@ export class MetaSpyEngine {
     return urls;
   }
 
-  async runSpyScan({ maxAds = 40, simulate = false, geo = null, country = null, alerts = false } = {}) {
+  async runSpyScan({ maxAds = 40, simulate = false, geo = null, country = null, alerts = false, noAlerts = false } = {}) {
     const market = getMarket(country || process.env.DEFAULT_COUNTRY || 'US');
     const scanCountry = market.country;
     const defaultGeo = normalizeGeo(geo) || normalizeGeo(process.env.DEFAULT_GEO) || scanCountry;
@@ -96,9 +97,10 @@ export class MetaSpyEngine {
     analyzedOffers.forEach(o => { o.dataSource = dataSource; });
     console.log(`🎯 Total de ofertas consolidadas: ${analyzedOffers.length}`);
 
-    // 2. PORTÃO DE SEGURANÇA RIGOROSO: Verifica se a Landing Page está 100% ONLINE
+    // 2. PORTÃO DE SEGURANÇA RIGOROSO + INSPEÇÃO REAL DA LANDING PAGE
     if (simulate) {
       console.log(`🛡️ Gatekeeper HTTP 200: ignorado no modo simulado (fixtures de teste).`);
+      console.log(`🔎 Inspecionando páginas de destino dos fixtures (sites reais)...`);
     } else {
       console.log(`🛡️ Gatekeeper HTTP 200: Verificando status e links ativos...`);
     }
@@ -108,7 +110,19 @@ export class MetaSpyEngine {
       if (simulate) {
         // No modo simulado não há verificação HTTP real: fica como "desconhecida",
         // não como "morta", para não reprovar o gate artificialmente.
+        // Ainda inspecionamos a LP (os sites dos fixtures são reais) para enriquecer.
         offer.linkVerified = null;
+        try {
+          const lp = await inspectLandingPage(offer.targetUrl);
+          offer.lpInspection = lp;
+          const type = classifyOfferType(lp, offer);
+          offer.offerType = type.type;
+          offer.offerTypeConfidence = type.confidence;
+          console.log(`🔎 [SIM] ${offer.domain} | ${lp.h1 || '(sem H1)'} | Checkout: ${lp.checkoutPlatform} | ${lp.hasVslOrVideo ? 'VSL/Video' : 'Sem vídeo'}`);
+        } catch (e) {
+          offer.lpInspection = { targetUrl: offer.targetUrl, status: `erro_simulado_${e.message}` };
+          console.warn(`⚠️ Falha na inspeção simulada de LP ${offer.domain}: ${e.message}`);
+        }
         liveOffers.push(offer);
         continue;
       }
@@ -117,6 +131,20 @@ export class MetaSpyEngine {
         console.log(`✅ [ONLINE ${urlCheck.statusCode}] ${offer.domain} -> ${offer.targetUrl}`);
         if (urlCheck.finalUrl) offer.targetUrl = urlCheck.finalUrl;
         offer.linkVerified = true;
+
+        // Inspeção real da Landing Page (não apenas HTTP 200)
+        try {
+          const lp = await inspectLandingPage(offer.targetUrl);
+          offer.lpInspection = lp;
+          const type = classifyOfferType(lp, offer);
+          offer.offerType = type.type;
+          offer.offerTypeConfidence = type.confidence;
+          console.log(`🔎 LP: ${lp.h1 || '(sem H1)'} | Checkout: ${lp.checkoutPlatform} | ${lp.hasVslOrVideo ? 'VSL/Video' : 'Sem vídeo'}`);
+        } catch (e) {
+          offer.lpInspection = { targetUrl: offer.targetUrl, status: `erro_inspecao_${e.message}` };
+          console.warn(`⚠️ Falha na inspeção de LP ${offer.domain}: ${e.message}`);
+        }
+
         liveOffers.push(offer);
       } else {
         console.warn(`❌ [DESCARTADA: LINK INATIVO/404] ${offer.domain} -> ${offer.targetUrl} (${urlCheck.reason || urlCheck.statusCode})`);
@@ -159,9 +187,9 @@ export class MetaSpyEngine {
 
     // 6. Dispara alertas no WhatsApp exclusivamente para ofertas com LINK ONLINE.
     //    Em modo simulado, só envia com --alerts explícito.
-    const shouldAlert = dataSource === 'live' || alerts;
+    const shouldAlert = (dataSource === 'live' || alerts) && !noAlerts;
     if (!shouldAlert) {
-      console.log('🔕 Alertas desativados no modo simulado (use --alerts para testar o envio).');
+      console.log('🔕 Alertas no WhatsApp desativados (use --alerts ou rode em modo real sem --no-alerts).');
     } else {
       for (const offer of topOffers) {
         console.log(`📲 Disparando alerta no WhatsApp para: ${offer.domain} (Score: ${offer.escalaScore})`);

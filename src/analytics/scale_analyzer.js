@@ -1,4 +1,5 @@
 import { URL } from 'url';
+import { createHash } from 'node:crypto';
 import { getMarket, marketForDomain } from '../config/markets.js';
 import { findPrice, parseMoney, formatMoney, toUsd } from '../i18n/money.js';
 import { detectLanguage } from '../i18n/lang.js';
@@ -145,6 +146,20 @@ export function analyzeAndGroupAds(rawAds, options = {}) {
     data.creatives.sort((a, b) => b.diasAtivo - a.diasAtivo);
     const winningAd = data.creatives[0] || {};
 
+    // Top criativos completos (até 5) com link direto da Meta Ad Library para auditoria visual
+    const topCreatives = data.creatives.slice(0, 5).map(c => ({
+      adArchiveId: c.adArchiveId,
+      adLibraryLink: c.adArchiveId ? `https://www.facebook.com/ads/library/?id=${c.adArchiveId}` : '',
+      pageName: c.pageName,
+      diasAtivo: c.diasAtivo,
+      startDate: c.startDate,
+      headline: c.headline,
+      adText: c.adText,
+      mediaType: c.mediaType,
+      mediaUrl: c.mediaUrl,
+      videoUrl: c.videoUrl
+    }));
+
     // Estimativa Dinâmica de Ticket, respeitando moeda e faixa do mercado da oferta
     const market = marketForDomain(url) || getMarket(options.market);
     const textCorpus = data.creatives.map(c => `${c.adText} ${c.headline}`).join(' ');
@@ -191,7 +206,7 @@ export function analyzeAndGroupAds(rawAds, options = {}) {
     }
 
     evaluatedOffers.push({
-      id: Buffer.from(url).toString('base64').substring(0, 12),
+      id: createHash('sha256').update(url).digest('hex').slice(0, 16),
       domain: data.domain,
       targetUrl: url,
       market: market.code,
@@ -216,8 +231,11 @@ export function analyzeAndGroupAds(rawAds, options = {}) {
         hookPreview: (winningAd.adText || '').slice(0, 180).trim() + '...',
         mediaType: winningAd.mediaType,
         thumbnailUrl: winningAd.mediaUrl,
-        videoUrl: winningAd.videoUrl
+        videoUrl: winningAd.videoUrl,
+        adArchiveId: winningAd.adArchiveId,
+        adLibraryLink: winningAd.adArchiveId ? `https://www.facebook.com/ads/library/?id=${winningAd.adArchiveId}` : ''
       },
+      topCreatives,
       allCreativesCount: data.creatives.length,
       evaluatedAt: new Date().toISOString()
     });
