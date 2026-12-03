@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ValidationKit } from '../src/automations/validation_kit.js';
 
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'hub-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'domain-')); }
 function fakeStripe() { return { lastArgs: null, async createCheckout(a) { this.lastArgs = a; return { ok: true, paymentLinkUrl: 'https://pay.test/x' }; } }; }
 function offer() { return { id: 'o', domain: 'young-inventors.com', targetUrl: 'https://x', market: 'US', language: 'en', metrics: { ticketLocal: 9.9, ticketCurrency: 'USD', ticketEstimado: '$9.90' } }; }
 
@@ -14,9 +14,9 @@ test('VALIDATION_BASE_DOMAIN → <base>/<slug>, successUrl /<slug>/obrigado.html
   const kit = new ValidationKit({ stripe, offersRoot: out });
   const m = await kit.build(offer(), { outputDir: out, validationBaseDomain: 'https://veroguides.com/', slug: 'young-inventors' });
 
-  assert.equal(m.hubMode, true);
+  assert.equal(m.domainMode, true);
   assert.equal(m.urlSlug, 'young-inventors');
-  assert.equal(m.hubBaseUrl, 'https://veroguides.com/young-inventors');
+  assert.equal(m.domainBaseUrl, 'https://veroguides.com/young-inventors');
   assert.equal(m.validationBaseDomain, 'https://veroguides.com');
   assert.equal(m.assetPrefix, 'https://veroguides.com/young-inventors/assets');
 
@@ -45,7 +45,7 @@ test('slug simples primeiro-segundo (sem -v2/-validacao na URL); base inválida 
   const stripe = fakeStripe(); const out = tmp();
   const kit = new ValidationKit({ stripe, offersRoot: out });
   const m = await kit.build(offer(), { outputDir: out, validationBaseDomain: 'nao-e-url', slug: 'mega-inventors' });
-  assert.equal(m.hubMode, false); // base não absoluta → não finge domínio
+  assert.equal(m.domainMode, false); // base não absoluta → não finge domínio
   assert.equal(m.urlSlug, 'mega-inventors');
   assert.equal(stripe.lastArgs.successUrl, null);
   assert.equal(m.assetPrefix, 'downloads');
@@ -56,7 +56,7 @@ test('sem VALIDATION_BASE_DOMAIN e sem base → modo local intacto (downloads/, 
   const stripe = fakeStripe(); const out = tmp();
   const kit = new ValidationKit({ stripe, offersRoot: out });
   const m = await kit.build(offer(), { outputDir: out });
-  assert.equal(m.hubMode, false);
+  assert.equal(m.domainMode, false);
   assert.equal(m.assetPrefix, 'downloads');
   assert.equal(stripe.lastArgs.successUrl, null);
   assert.equal(m.validationTest.deliverablePdfPublic.startsWith('downloads/'), true);

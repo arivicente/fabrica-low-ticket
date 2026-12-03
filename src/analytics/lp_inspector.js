@@ -11,7 +11,14 @@
  *
  * Não faz requisição se o status não for 2xx/3xx — o gatekeeper já foi feito
  * no url_verifier antes de chamar este módulo.
+ *
+ * Acrescenta (honesto, sem inventar):
+ *  - funnelType: 'TSL' | 'VSL' | 'QUIZ' | 'UNKNOWN' (tipo de destino do funil)
+ *  - preço numérico + priceSource, separando front-end de order bump/upsell
+ *  - PENDING_FUNNEL_STEP quando quiz/VSL esconde o preço sem valor detectável
  */
+
+import { parseMoney } from '../i18n/money.js';
 
 const CHECKOUT_PATTERNS = [
   { name: 'Hotmart', patterns: ['hotmart.com', 'pay.hotmart.com', 'hotmartpayments'] },
@@ -26,6 +33,31 @@ const CHECKOUT_PATTERNS = [
   { name: 'ClickBank', patterns: ['clickbank.net'] },
   { name: 'Paddle', patterns: ['paddle.com'] },
   { name: 'Gumroad', patterns: ['gumroad.com'] }
+];
+
+// Players/plataformas de VSL/Video Sales Letter comuns (preço muitas vezes oculto por delay)
+const VSL_PLAYERS = [
+  'vturb', 'wistia', 'fast.wistia.com', 'wistia.net', 'pandavideo', 'panda-video',
+  'panda video', 'jwplayer', 'jw player', 'vidalytics', 'sproutvideo', 'sprout video',
+  'youtube-nocookie.com', 'youtube.com/embed', 'player.vimeo.com', 'vimeo.com/',
+  'data-video', 'data-vsl', 'video sales letter', 'vsl'
+];
+
+// Sinais de QUIZ / funil interativo antes da oferta
+const QUIZ_SIGNALS = [
+  'quiz', 'questionário', 'questionario', 'start quiz', 'começar quiz', 'comecar quiz',
+  'iniciar quiz', 'faça o teste', 'faca o teste', 'descubra', 'diagnóstico', 'diagnostico',
+  'sua resposta', 'your answer', 'next question', 'próxima pergunta', 'proxima pergunta',
+  'question 1 of', 'step 1 of', 'etapa 1 de', 'passo 1 de', 'pergunta 1 de',
+  'answer a few', 'responda algumas', 'responder algumas', 'continue quiz', 'responder'
+];
+
+// Sinais de order bump / upsell / OTO na mesma página (não são o preço front-end)
+const BUMP_UPSELL_SIGNALS = [
+  'order bump', 'order-bump', 'upsell', 'up-sell', 'oto', 'one time offer',
+  'oferta única', 'oferta unica', 'add-on', 'addon', 'adicione', 'adicionar',
+  'compre junto', 'leve também', 'leve tambem', 'exclusivo agora', 'só agora', 'so agora',
+  'downsell', 'especial só hoje', 'especial so hoje'
 ];
 
 const VSL_SIGNALS = [
@@ -91,7 +123,15 @@ export async function inspectLandingPage(targetUrl, { timeoutMs = 10000 } = {}) 
     isPhysicalProductSignal: false,
     rawTextSnippet: '',
     inspectedAt: new Date().toISOString(),
-    status: 'erro'
+    status: 'erro',
+    // --- honestidade adicional ---
+    funnelType: 'UNKNOWN',       // 'TSL' | 'VSL' | 'QUIZ' | 'UNKNOWN'
+    priceSource: null,           // 'sales_page' | null (aqui; 'ad_copy' é definido na consolidação/S04.2)
+    priceStatus: null,           // 'found' | 'PENDING_FUNNEL_STEP' | null
+    frontEndPrice: null,         // preço front-end numérico quando detectável (não inventa)
+    frontEndCurrency: null,
+    otherPricesOnPage: [],       // demais preços (possível order bump/upsell) — não confundir com front-end
+    hiddenPrice: false           // preço presente só em elemento oculto (display:none / visibility:hidden / hidden)
   };
 
   let html = '';
@@ -162,8 +202,11 @@ export async function inspectLandingPage(targetUrl, { timeoutMs = 10000 } = {}) 
     || /video[s]?[ _-]?sales[ _-]?letter/i.test(lowerText)
     || /<video[^>]+>/i.test(html)
     || /youtube\.com\/embed/i.test(html)
+    || /youtube-nocookie\.com/i.test(html)
     || /vimeo\.com\/\d+/i.test(html)
-    || /data-video|data-vsl/i.test(html);
+    || /player\.vimeo\.com/i.test(html)
+    || /data-video|data-vsl/i.test(html)
+    || VSL_PLAYERS.some(p => lowerHtml.includes(p));
 
   // Detecção de garantia
   result.hasGuarantee = GUARANTEE_SIGNALS.some(s => lowerText.includes(s.toLowerCase()));
@@ -188,7 +231,66 @@ export async function inspectLandingPage(targetUrl, { timeoutMs = 10000 } = {}) 
     result.priceOnPage = priceMatches.slice(0, 5).join(' | ');
   }
 
+  // --- preço numérico + funil (honesto; não inventa, separa front-end de bump/upsell) ---
+  const moneyList = parseMoney(text).filter(p => p.amount > 0);
+  const hasPrice = moneyList.length > 0;
+
+  // preço oculto (display:none / visibility:hidden / hidden / aria-hidden) — texto continua no HTML
+  const hiddenBlocks = html.match(/<(?:[^>]*\s(?:style="[^"]*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^"]*"|hidden(?:\s|=|>)|aria-hidden="true"))[^>]*>[\s\S]*?<\/[a-zA-Z]+>/gi) || [];
+  result.hiddenPrice = hiddenBlocks.some(block => parseMoney(block.replace(/<[^>]+>/g, ' ')).some(p => p.amount > 0));
+
+  // separa order bump/upsell: ordena, marca o que vem colado a sinais de bump
+  const lowerFull = `${lowerText} ${lowerHtml}`;
+  const hasBumpContext = BUMP_UPSELL_SIGNALS.some(s => lowerFull.includes(s));
+  const front = moneyList[0] || null;
+  result.frontEndPrice = front ? front.amount : null;
+  result.frontEndCurrency = front ? front.currency : null;
+  result.otherPricesOnPage = moneyList.slice(1).map(p => ({ amount: p.amount, currency: p.currency, raw: p.raw }));
+  result.ticketDetectedOnPage = front ? front.amount : null;
+  result.ticketCurrency = front ? front.currency : null;
+
+  // tipo de funil
+  result.funnelType = classifyFunnelType({
+    lowerText,
+    lowerHtml,
+    hasVslOrVideo: result.hasVslOrVideo,
+    checkoutPlatform: result.checkoutPlatform,
+    hasPrice,
+    checkoutLinksCount: result.checkoutLinks.length
+  });
+
+  if (hasPrice) {
+    result.priceSource = 'sales_page';
+    result.priceStatus = 'found';
+  } else if (result.funnelType === 'QUIZ' || result.funnelType === 'VSL') {
+    // quiz/VSL podem esconder o preço por etapa/delay sem valor detectável: NÃO inventa, mas distingue de "sem preço"
+    result.priceSource = null;
+    result.priceStatus = 'PENDING_FUNNEL_STEP';
+  } else {
+    result.priceSource = null;
+    result.priceStatus = null;
+  }
+  // sinaliza (sem inventar) que existe possível order bump/upsell além do front-end
+  if (hasBumpContext && result.otherPricesOnPage.length > 0) {
+    result.priceStatus = result.priceStatus === 'found' ? 'found_with_bump_or_upsell' : result.priceStatus;
+  }
+
   return result;
+}
+
+/**
+ * Classifica o tipo de destino do funil de forma honesta:
+ * 'TSL' (página de vendas direta) | 'VSL' (video sales letter / player dominante, preço pode ter delay)
+ * | 'QUIZ' (perguntas/etapas antes da oferta) | 'UNKNOWN'.
+ */
+export function classifyFunnelType({ lowerText = '', lowerHtml = '', hasVslOrVideo = false, checkoutPlatform = 'Desconhecida', hasPrice = false, checkoutLinksCount = 0 } = {}) {
+  const quiz = QUIZ_SIGNALS.some(s => lowerText.includes(s))
+    || /[?&](?:step|etapa|pergunta|question)[-_=]?\d+/i.test(lowerHtml)
+    || /(?:step|etapa|pergunta|question)[-_ ]?\d+\s*(?:of|de|\/)\s*\d+/i.test(lowerText);
+  if (quiz) return 'QUIZ';
+  if (hasVslOrVideo) return 'VSL';
+  if (checkoutPlatform !== 'Desconhecida' || hasPrice || checkoutLinksCount > 0) return 'TSL';
+  return 'UNKNOWN';
 }
 
 export function classifyOfferType(lpResult, analyzedOffer) {

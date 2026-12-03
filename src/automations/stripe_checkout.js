@@ -16,7 +16,7 @@
 const STRIPE_API = 'https://api.stripe.com/v1';
 
 function appendForm(params, prefix, val) {
-  if (val === null || val === undefined) return;
+  if (val === null || val === undefined || val === '') return;
   if (Array.isArray(val)) {
     val.forEach((item, i) => appendForm(params, `${prefix}[${i}]`, item));
   } else if (typeof val === 'object') {

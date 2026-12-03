@@ -58,7 +58,7 @@ export function estimateEconomics(offer, market = getMarket(offer?.market)) {
   }
 
   const parsedAov = parseMoney(funnel.projectedAOV || '', { defaultCurrency: market.currency })[0];
-  const aov = Number.isFinite(funnel.projectedAOVValue) ? funnel.projectedAOVValue : parsedAov?.amount;
+  let aov = Number.isFinite(funnel.projectedAOVValue) ? funnel.projectedAOVValue : parsedAov?.amount;
   if (!Number.isFinite(aov) || aov <= 0) return null;
 
   const conversion = Number.isFinite(market.conversionRate) ? market.conversionRate : DEFAULT_CONVERSION;

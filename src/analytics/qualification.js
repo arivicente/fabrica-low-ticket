@@ -22,15 +22,49 @@ function momentumFromHistory(offer) {
   return (now - before) / before;
 }
 
-function normalizeTicket(offer, market) {
-  const parsed = parseMoney(offer.metrics?.ticketEstimado || '', {
-    defaultCurrency: market.currency
-  })[0];
+// Preço verificado na página de vendas (lpInspection), usado quando o ANÚNCIO não traz preço.
+// Não inventa: exige valor numérico real; distingue front-end de order bump/upsell; não confunde quiz/VSL oculto.
+function salesPageTicket(offer, market) {
+  const lp = offer.lpInspection;
+  if (!lp || lp.status === 'erro' || lp.status === 'erro_fetch' || String(lp.status || '').startsWith('falha_http')) return null;
 
-  return {
-    amount: Number.isFinite(offer.metrics?.ticketLocal) ? offer.metrics.ticketLocal : parsed?.amount ?? null,
-    currency: offer.metrics?.ticketCurrency || parsed?.currency || null
-  };
+  if (Number.isFinite(lp.frontEndPrice)) {
+    return { amount: lp.frontEndPrice, currency: lp.frontEndCurrency || lp.ticketCurrency || market.currency };
+  }
+  if (Number.isFinite(lp.ticketDetectedOnPage)) {
+    return { amount: lp.ticketDetectedOnPage, currency: lp.ticketCurrency || market.currency };
+  }
+  // nota: `$` não implica USD em mercados não-US; `ticket_known` só exige valor numérico; `market_currency_strict` valida moeda à parte
+  const text = [lp.priceOnPage, lp.frontEndPrice].filter(v => v !== null && v !== undefined && v !== '').join(' ');
+  if (!text) return null;
+  // ordem da página (primeiro preço = front-end heurístico), NÃO o menor (evita pegar order bump/upsell); não inventa
+  const list = parseMoney(String(text), { defaultCurrency: market.currency }).filter(p => p.amount > 0);
+  // moeda: não infere USD só porque o símbolo é `$` em mercados não-US; `market_currency_strict` valida à parte; não inventa
+  if (list.length > 0) return { amount: list[0].amount, currency: market.currency };
+  return null;
+}
+
+function normalizeTicket(offer, market) {
+  const metrics = offer.metrics || {};
+  const parsed = parseMoney(metrics.ticketEstimado || '', { defaultCurrency: market.currency })[0];
+
+  const adAmount = Number.isFinite(metrics.ticketLocal) ? metrics.ticketLocal : (parsed?.amount ?? null);
+  const adCurrency = metrics.ticketCurrency || parsed?.currency || null;
+
+  // Prioridade 1: preço explícito no anúncio (já extraído na consolidação)
+  if (adAmount !== null) {
+    return { amount: adAmount, currency: adCurrency, source: 'ad_copy', priceSource: metrics.priceSource === 'sales_page' ? 'sales_page' : 'ad_copy' };
+  }
+
+  // Prioridade 2: preço front-end verificado na página de vendas (não vem no texto do anúncio)
+  const sp = salesPageTicket(offer, market);
+  if (sp) {
+    return { amount: sp.amount, currency: sp.currency || adCurrency || market.currency, source: 'sales_page', priceSource: 'sales_page' };
+  }
+
+  // Sem valor numérico: não inventa. Distingue "quiz/VSL esconde o preço" de "sem preço".
+  const pending = offer.lpInspection?.priceStatus === 'PENDING_FUNNEL_STEP';
+  return { amount: null, currency: adCurrency, source: null, priceSource: pending ? 'PENDING_FUNNEL_STEP' : null };
 }
 
 /**
@@ -39,9 +73,24 @@ function normalizeTicket(offer, market) {
 export function evaluateOffer(offer) {
   const market = getMarket(offer.market);
   const maturity = tracker.evaluateMaturity(offer);
-  const economics = offer.economics || estimateEconomics(offer, market);
   const momentum = momentumFromHistory(offer);
   const ticket = normalizeTicket(offer, market);
+
+  // mescla ticket verificado (anúncio ou página de vendas) em metrics, sem inventar; preserva campos originais
+  const baseMetrics = { ...(offer.metrics || {}) };
+  const mergedMetrics = { ...baseMetrics };
+  if (!Number.isFinite(mergedMetrics.ticketLocal)) mergedMetrics.ticketLocal = null;
+  if (ticket.amount !== null && ticket.amount !== undefined) mergedMetrics.ticketLocal = ticket.amount;
+  // NÃO sobrescreve metrics.ticketCurrency: não inventa moeda; `market_currency_strict`/`ticket` validam moeda do mercado à parte.
+  const priceSource = mergedMetrics.priceSource || ticket.priceSource || null;
+  mergedMetrics.priceSource = priceSource;
+
+  // Economia: `economics` explícito/armazenado tem prioridade; quando ausente, recalcula com o preço REAL resolvido
+  // (anúncio ou `sales_page`) usando `projectedAOVValue` projetado; sem inventar; null se faltar dado. NÃO sobrescreve veredito 'red'/'yellow' dado.
+  const recomputedEconomics = estimateEconomics({ ...offer, metrics: mergedMetrics }, market);
+  const economics = (offer.economics !== null && offer.economics !== undefined)
+    ? offer.economics
+    : (recomputedEconomics || null);
 
   const gates = [];
   const addGate = (id, label, passed, detail = '') => gates.push({ id, label, passed, detail });
@@ -121,6 +170,9 @@ export function evaluateOffer(offer) {
 
   return {
     ...offer,
+    metrics: mergedMetrics,
+    priceSource,
+    funnelType: offer.lpInspection?.funnelType ?? (offer.funnelType || null),
     maturity,
     economics,
     momentum,

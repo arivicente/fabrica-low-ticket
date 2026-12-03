@@ -13,7 +13,7 @@ export async function makePage(input = {}, context = {}) {
     offer_id: input.offer_id ?? context.offer_id ?? null,
     html: input.html ?? '',
     outputDir: input.outputDir ?? input.output_dir ?? null,
-    url: input.url ?? input.hubBaseUrl ?? null,
+    url: input.url ?? input.domainBaseUrl ?? null,
     checkoutUrl: input.checkoutUrl ?? null,
     event_id: input.event_id ?? input.eventId ?? null,
     source: input.source ?? 'young-inventors',

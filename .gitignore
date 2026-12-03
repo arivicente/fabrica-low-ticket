@@ -1,7 +1,7 @@
-# Dependências
+# Dependencias
 node_modules/
 
-# Segredos e variáveis de ambiente
+# Segredos e variaveis de ambiente
 .env
 .env.*
 *.env
@@ -10,7 +10,7 @@ node_modules/
 !**/.env.example
 plan.md
 
-# Cofre de dados (deve viver em ../02-dados, fora do repositório)
+# Cofre de dados (deve viver em ../02-dados, fora do repositorio)
 src/data/
 
 # Artefatos locais

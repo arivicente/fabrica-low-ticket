@@ -134,10 +134,10 @@ export class ValidationKit {
     // assets ISOLADOS em <base>/<urlSlug>/assets/... (nunca /assets compartilhado entre ofertas).
     // Sem base (ou base inválida) → comportamento local atual (kit gerado no disco; downloads/; publicBaseUrl).
     const validationBaseDomain = normalizeBase(options.validationBaseDomain ?? process.env.VALIDATION_BASE_DOMAIN ?? '');
-    const hubMode = Boolean(validationBaseDomain);
+    const domainMode = Boolean(validationBaseDomain);
     const urlSlug = slugify(options.slug || domain); // slug da oferta na URL, ex: young-inventors (sem -validacao)
-    const hubBaseUrl = hubMode ? `${validationBaseDomain}/${urlSlug}` : null;
-    const assetPrefix = hubMode ? `${hubBaseUrl}/assets` : 'downloads';
+    const domainBaseUrl = domainMode ? `${validationBaseDomain}/${urlSlug}` : null;
+    const assetPrefix = domainMode ? `${domainBaseUrl}/assets` : 'downloads';
 
     for (const d of [publicDir, adsDir, deliverableDir, downloadsDir, assetsDir]) fs.mkdirSync(d, { recursive: true });
 
@@ -154,16 +154,16 @@ export class ValidationKit {
     fs.writeFileSync(pdfPath, pdfBuffer);
     const pdfPublicPath = path.join(downloadsDir, pdfName);
     fs.copyFileSync(pdfPath, pdfPublicPath);
-    // hub: cópia em /<slug>/assets/ para servir isolado; local: só downloads/
+    // dominio: cópia em /<slug>/assets/ para servir isolado; local: só downloads/
     fs.copyFileSync(pdfPath, path.join(assetsDir, pdfName));
     const pdfPublicUrl = `${assetPrefix}/${pdfName}`;
 
     // ---- checkout Stripe (conta do usuário; sem chaves de terceiros) ----
     // BUGFIX successUrl: a Stripe Payment Link só aceita redirect ABSOLUTO (http/https).
-    // Ordem: options.successUrl → <publicBaseUrl>/obrigado.html → hub <base>/<slug>/obrigado.html → null.
+    // Ordem: options.successUrl → <publicBaseUrl>/obrigado.html → dominio <base>/<slug>/obrigado.html → null.
     const stripe = this.stripe;
     const publicBase = normalizeBase(options.publicBaseUrl || '');
-    const successBase = publicBase || hubBaseUrl || '';
+    const successBase = publicBase || domainBaseUrl || '';
     const generatedSuccessUrl = successBase && /^https?:\/\//i.test(successBase) ? `${successBase}/obrigado.html` : null;
     const successUrl = options.successUrl || generatedSuccessUrl || null;
     const checkout = await stripe.createCheckout({
@@ -211,8 +211,8 @@ export class ValidationKit {
       domain,
       slug,
       urlSlug,
-      hubMode,
-      hubBaseUrl,
+      domainMode,
+      domainBaseUrl,
       validationBaseDomain: validationBaseDomain || null,
       assetPrefix,
       successUrl,
