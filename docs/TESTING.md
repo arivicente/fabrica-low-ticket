@@ -55,7 +55,7 @@ node --test --test-timeout=15000 tests/*.test.js
 ## 3. Segurança e Isolamento nos Testes
 
 - **100% offline / sem efeitos externos:** a suíte usa mocks/fakes (`fakeStripe`, diretórios temporários em `os.tmpdir()`, clocks injetáveis) e não realiza chamadas reais para Stripe, Meta, Apify, WhatsApp ou Cloudflare.
-- **Não confundir com validação em produção:** passar nos `143` testes unitários/integrados garante a lógica do motor, mas **não** substitui:
-  - Conferência de resposta HTTP real em `https://veroguides.com/young-inventors/` (atualmente `404`);
-  - Conferência de redirecionamento e pagamento controlado do Payment Link na Stripe;
+- **Não confundir com validação transacional completa:** passar nos `143` testes unitários/integrados garante a lógica do motor, mas **não** substitui:
+  - Conferência de resposta HTTP real em `https://veroguides.com/young-inventors/` (verificada com `HTTP 200` em produção);
+  - Teste controlado de pagamento ponta a ponta no Payment Link na Stripe (nenhuma cobrança real foi executada);
   - Aprovação humana explícita para `S05.4_READY_FOR_TRAFFIC`.

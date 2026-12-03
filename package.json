@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "description": "Minerador de Ofertas Low-Ticket - Inteligência competitiva Direct Response, engenharia reversa de funis e prototipagem em 1 clique.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arivicente/fabrica-low-ticket.git"
+  },
+  "homepage": "https://github.com/arivicente/fabrica-low-ticket#readme",
+  "bugs": {
+    "url": "https://github.com/arivicente/fabrica-low-ticket/issues"
+  },
   "type": "module",
   "main": "minerador.js",
   "engines": {

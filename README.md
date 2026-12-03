@@ -6,7 +6,7 @@ Motor Node.js (ESM) para inteligência competitiva Direct Response, mineração 
 > **Estado operacional atual:**
 > - **Suíte de testes:** `143/143` testes passando (`fail 0`) com `node --test`.
 > - **Piloto `young-inventors`:** pausado em `S05.4_READY_FOR_TRAFFIC` com `gate_status="awaiting_human_approval"`, `ready_for_traffic=false` e `approved_by=null`. Nenhuma campanha, tráfego pago, WhatsApp ou autoaprovação foi executada.
-> - **Bloqueio de publicação (`veroguides.com`):** o deploy local via Wrangler concluiu sem erro de CLI, porém a rota pública `/young-inventors/` ainda retorna `404` e o `STRIPE_CHECKOUT.json` / `kit_manifest.json` registra `successUrl` com typo (`young-inventions`). Veja [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) e [docs/STRIPE.md](docs/STRIPE.md) antes de qualquer aprovação humana.
+> - **Produção (`veroguides.com` + Stripe):** todas as rotas canônicas (`/young-inventors/`, `obrigado.html`, `thank-you.html`, PDF, `/support`, `/privacy-policy`, `/terms-of-service` e `/`) foram verificadas ao vivo com `HTTP 200`, `3` links para o Payment Link ativo (`https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b`), e o `after_completion.redirect.url` da Stripe foi atualizado e confirmado para `https://veroguides.com/young-inventors/obrigado.html`. Veja [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) e [docs/STRIPE.md](docs/STRIPE.md).
 
 ---
 
@@ -24,7 +24,7 @@ Motor Node.js (ESM) para inteligência competitiva Direct Response, mineração 
 
 ```text
 fabrica-low-ticket/                    # Raiz do projeto (sem .git próprio)
-├─ 01-motor/                           # Repositório Git (origin: arivicente/minerador-de-ofertas)
+├─ 01-motor/                           # Repositório Git (origin: arivicente/fabrica-low-ticket)
 │  ├─ minerador.js                     # Entrypoint CLI (importa ./src/index.js)
 │  ├─ package.json                     # Pacote ESM minerador-de-ofertas v1.0.0 (Node >= 18)
 │  ├─ .env                             # Segredos locais (ignorado pelo Git; nunca versionar)

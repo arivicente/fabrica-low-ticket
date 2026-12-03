@@ -19,6 +19,7 @@ O formato segue os princípios de [Keep a Changelog](https://keepachangelog.com/
 
 ### Alterado
 
+- **Remote GitHub e `package.json`:** repositório atualizado para `https://github.com/arivicente/fabrica-low-ticket.git` (`repository`, `homepage`, `bugs`).
 - **`src/automations/validation_kit.js` e `src/factory/page/index.js`:** renomeação consistente de `hubMode`/`hubBaseUrl` para `domainMode`/`domainBaseUrl`.
 - **`src/orchestrator/index.js`:** exportação pública de `./checkpoint.js`.
 - **`src/analytics/economics.js`:** ajuste de `aov` para `let` preservando validação numérica honesta.
@@ -33,8 +34,9 @@ O formato segue os princípios de [Keep a Changelog](https://keepachangelog.com/
 
 - **Cofre (`02-dados/offers_vault.json`):** `73` ofertas catalogadas (`72` + `young-inventors`).
 - **Orquestrador (`02-dados/telemetria/pipeline_state.json`):** piloto `young-inventors` (`pilot-young-inventors`, `-2`, `-3`) pausado em `S05.4_READY_FOR_TRAFFIC` com `ready_for_traffic=false` e `approved_by=null`.
-- **Stripe:** Payment Link criado para `young-inventors` (`https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b`, `plink_1UibL3EWgMF5GJUk2hdmyVSS`, `$27.00 USD`), com pendência de verificação pública e correção do typo `young-inventions` no `successUrl` salvo nos manifests locais.
-- **Cloudflare Pages (`veroguides`):** pasta `deploy-veroguides/` publicada, porém `/young-inventors/` ainda retorna `404` em produção — aguardando diagnóstico antes de liberar `S05.4`.
+- **Stripe:** Payment Link ativo para `young-inventors` (`https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b`, `plink_1UibL3EWgMF5GJUk2hdmyVSS`, `$27.00 USD`), com `after_completion.redirect.url` corrigido na API e nos manifests locais para `https://veroguides.com/young-inventors/obrigado.html`.
+- **Cloudflare Pages (`veroguides`):** páginas legais limpas (mojibake corrigido), deployment `96c1a962` publicado e todas as rotas canônicas (`/young-inventors/`, `obrigado.html`, `thank-you.html`, PDF, `/support`, `/privacy-policy`, `/terms-of-service` e `/`) verificadas ao vivo com `HTTP 200` (e `404` real para rotas inválidas).
+- **`S05.3` / `S05.4`:** auditoria `makerCheckerAudit` aprovada (`15` checks `ok=true`) nos artefatos reais; `S05.4_READY_FOR_TRAFFIC` permanece pausado com `approved_by=null` aguardando decisão humana.
 
 ---
 

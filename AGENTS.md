@@ -9,7 +9,7 @@ Este arquivo orienta agentes de codificação e operação (Antigravity, OpenCod
 - **Raiz do workspace:** `g:\Meu Drive\01_PROJETOS\fabrica-low-ticket` (não possui `.git` na raiz).
 - **Repositório do motor:** `g:\Meu Drive\01_PROJETOS\fabrica-low-ticket\01-motor`
   - Branch padrão: `main`
-  - Remote: `origin` → `https://github.com/arivicente/minerador-de-ofertas.git`
+  - Remote: `origin` → `https://github.com/arivicente/fabrica-low-ticket.git`
 - **Diretórios externos ao repo `01-motor`:**
   - `02-dados/` (cofre `offers_vault.json`, backups, telemetria, relatórios, painel).
   - `03-ofertas/` (incubadora, operação, legado — alguns subdiretórios possuem `.git` próprios, nunca misturar com `01-motor`).
@@ -50,10 +50,7 @@ Este arquivo orienta agentes de codificação e operação (Antigravity, OpenCod
   - `ready_for_traffic: false`
   - `auto_approved: false`
 - Nunca passe `approved_by: "autonomous"` ou simule aprovação humana em código ou produção.
-- A aprovação humana via `approveReadyForTraffic(state, { approved_by })` só deve ocorrer após:
-  1. Diagnóstico e correção do `404` em `/young-inventors/` no Cloudflare Pages (`veroguides.com`);
-  2. Alinhamento do `successUrl` no Payment Link `plink_1UibL3EWgMF5GJUk2hdmyVSS` (corrigir `young-inventions` → `young-inventors`);
-  3. Comprovação pública `200` em `/young-inventors/`, `obrigado.html`, `thank-you.html`, PDF em `/young-inventors/assets/veroguides-com-validacao.pdf`, páginas legais (`/support`, `/privacy-policy`, `/terms-of-service`), 3 links do Payment Link ativos e ausência de placeholder/erro `522`.
+- Embora o deploy em `veroguides.com/young-inventors/` (`200 OK`), páginas legais, PDF e o `after_completion.redirect.url` da Stripe já estejam validados ao vivo, a aprovação final via `approveReadyForTraffic(state, { approved_by })` exige decisão humana explícita.
 
 ---
 

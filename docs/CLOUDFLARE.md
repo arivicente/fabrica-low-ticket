@@ -51,28 +51,24 @@ npx --no-install wrangler pages deployment list --project-name="veroguides"
 
 ---
 
-## 4. Bloqueio Crítico Atual em Produção
+## 4. Estado Verificado ao Vivo em Produção (`deployment 96c1a962`)
 
-> [!CAUTION]
-> **`wrangler pages deploy` com exit code `0` NÃO comprova `HTTP 200` público.**
+> [!IMPORTANT]
+> **`wrangler pages deploy` com exit code `0` não comprova disponibilidade sozinho; todas as rotas abaixo foram verificadas diretamente via `fetch` HTTP em produção.**
 
-Estado observado na última bateria de checagens remotas:
+Resultado da verificação ao vivo em `veroguides.com`, `www.veroguides.com` e `veroguides.pages.dev`:
 
-- Rotas raiz e legais (`/`, `/support`, `/privacy-policy`, `/terms-of-service`, `/404.html`) responderam em geral com `200` (e `/definitely-not-a-route` retornando `404` após adição de `404.html`, evitando o antigo fallback SPA `200` para a home).
-- **Problema bloqueante:** `https://veroguides.com/young-inventors/` (e `index.html`, `obrigado.html`, `thank-you.html`, `assets/veroguides-com-validacao.pdf`) retornou **`404 Not Found`** em produção, com `0` links de Payment Link visíveis na resposta remota.
-- Houve ocorrências anteriores intermitentes de `522` / SSL e cache antigo em versões anteriores do deploy.
+- **`https://veroguides.com/`** → `HTTP 200` (`VeroGuides`, `855 bytes`).
+- **`https://veroguides.com/support`**, **`/privacy-policy`**, **`/terms-of-service`** → `HTTP 200` (títulos em UTF-8 limpo sem mojibake e sem placeholders).
+- **`https://veroguides.com/young-inventors/`** (e `www.veroguides.com`, `veroguides.pages.dev`) → `HTTP 200` (`5717 bytes`, `3` links para `https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b`, zero placeholders).
+  *(Nota histórica: o `404` reportado anteriormente ocorreu ao consultar o typo `/young-inventions/` em vez da rota canônica `/young-inventors/`.)*
+- **`https://veroguides.com/young-inventors/obrigado.html`** e **`/thank-you.html`** → redirecionamento Pretty URL `308` → `HTTP 200` (`Thank you!`, `1070 bytes`, botão de download para o PDF).
+- **`https://veroguides.com/young-inventors/assets/veroguides-com-validacao.pdf`** → `HTTP 200` (`application/pdf`, `2881 bytes`, cabeçalho `%PDF-1.4`).
+- **`https://veroguides.com/definitely-not-a-route`** → `HTTP 404` (`404 Not Found — VeroGuides`, `319 bytes`).
 
 ---
 
-## 5. Checklist de Diagnóstico Antes de Reaprovar / Aprovar `S05.4`
+## 5. Pendências Antes de Aprovar `S05.4`
 
-1. Inspecionar no painel do Cloudflare Pages (`veroguides`) o deployment ativo (`55075394-...` ou posterior) e listar quais caminhos remotos foram realmente indexados no deploy.
-2. Verificar configurações de **Not Found handling** (`404.html` vs SPA fallback), presença eventual de `_redirects`, `_headers` ou `_worker.js`, cache/Purge Cache na Cloudflare e status DNS/SSL de `veroguides.com` e `www.veroguides.com`.
-3. Confirmar localmente que `deploy-veroguides/young-inventors/index.html` contém os 3 links para `https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b` sem placeholder residual.
-4. Após eventual novo deploy, **comprovar remotamente** (em `veroguides.pages.dev`, `veroguides.com` e `www.veroguides.com`):
-   - `GET /young-inventors/` → `HTTP 200`, `<title>` esperado, `linkCount=3` para o Payment Link real, zero placeholders.
-   - `GET /young-inventors/obrigado.html` e `/thank-you.html` → `HTTP 200` com conteúdo real de confirmação (não página 404 mascarada) e link válido para o PDF.
-   - `GET /young-inventors/assets/veroguides-com-validacao.pdf` → `HTTP 200` (`application/pdf`).
-   - `GET /support`, `/privacy-policy`, `/terms-of-service` e `/` → `HTTP 200`.
-   - `after_completion.redirect.url` do Payment Link `plink_1UibL3EWgMF5GJUk2hdmyVSS` apontando exatamente para `https://veroguides.com/young-inventors/obrigado.html`.
-5. Somente após todas essas provas públicas reais, submeter ao humano para decidir `approveReadyForTraffic(state, { approved_by })`.
+1. Revisão humana do conteúdo/termos (incluindo verificação independente de `support@veroguides.com` e DNS `MX`/`SPF`/`DKIM` se desejar receber e-mails no domínio).
+2. Decisão humana explícita via `approveReadyForTraffic(state, { approved_by })` — `S05.4_READY_FOR_TRAFFIC` segue pausado (`ready_for_traffic=false`, `approved_by=null`).

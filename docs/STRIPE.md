@@ -71,14 +71,14 @@ Snapshot verificado em `03-ofertas/incubadora/veroguides-com-validacao/STRIPE_CH
 - **Product ID:** `prod_Vk5WvJsdEVFqWz`
 - **Price ID:** `price_1UibL2EWgMF5GJUk0nQwFhQ8`
 - **Valor:** `2700` minor units (`$27.00 USD`, pagamento único)
-- **`ok` / `simulated`:** `true` / `false` (`cancelUrlSent: false`)
+- **`ok` / `simulated` / `active` / `livemode`:** `true` / `false` / `true` / `true` (`cancelUrlSent: false`)
+- **Redirect pós-compra (`after_completion.redirect.url`):** `https://veroguides.com/young-inventors/obrigado.html` (atualizado via `POST /v1/payment_links/plink_1UibL3EWgMF5GJUk2hdmyVSS` e confirmado via `GET` + manifests locais `STRIPE_CHECKOUT.json`, `kit_manifest.json` e `KIT_REPORT.md`).
 - **Metadata:** `{ offer_id: "young-inventors", source_domain: "veroguides.com", kit: "validation-v1" }`
 
-> [!WARNING]
-> **Pendências antes de liberar tráfego:**
-> 1. **Typo observado nos JSONs locais:** tanto `STRIPE_CHECKOUT.json` quanto `kit_manifest.json` ainda registram `"successUrl": "https://veroguides.com/young-inventions/obrigado.html"` (com `young-inventions` em vez de `young-inventors`). É necessário confirmar o `after_completion.redirect.url` diretamente na API/dashboard da Stripe para `plink_1UibL3EWgMF5GJUk2hdmyVSS` e alinhar os manifests locais para `https://veroguides.com/young-inventors/obrigado.html`.
-> 2. **Página de destino ainda indisponível publicamente (`404`):** ver [CLOUDFLARE.md](CLOUDFLARE.md).
-> 3. **Nenhuma cobrança real de teste foi executada** e o Payment Link não libera `S05.4` por conta própria.
+> [!NOTE]
+> **Observações operacionais:**
+> 1. Tanto a página do Payment Link (`https://buy.stripe.com/00waEXgll5ZG4Vng6P3Je0b`) quanto o destino `https://veroguides.com/young-inventors/obrigado.html` respondem `HTTP 200` ao vivo.
+> 2. **Nenhuma cobrança real de teste foi executada** e o Payment Link não libera `S05.4` por conta própria (requer aprovação humana explícita).
 
 ---
 

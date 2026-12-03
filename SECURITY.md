@@ -30,13 +30,13 @@ Não há um endereço `security@` dedicado e verificado neste repositório (`sup
 
 Caso encontre uma vulnerabilidade, vazamento potencial de segredo ou falha no Maker-Checker:
 
-1. **Prefira relato privado** via **GitHub Security Advisories** (Private Vulnerability Reporting) no repositório `arivicente/minerador-de-ofertas`, caso habilitado.
+1. **Prefira relato privado** via **GitHub Security Advisories** (Private Vulnerability Reporting) no repositório `arivicente/fabrica-low-ticket`, caso habilitado.
 2. **Não abra issues públicas** contendo tokens, dumps de `.env`, payloads de clientes ou logs não sanitizados.
 3. Inclua na notificação: passos de reprodução, arquivo/módulo afetado, impacto esperado e logs já sanitizados.
 
 ---
 
-## 4. Bloqueio Operacional Atual Conhecido
+## 4. Estado Operacional Atual do Piloto
 
-- O piloto `young-inventors` encontra-se pausado em `S05.4_READY_FOR_TRAFFIC` (`approved_by=null`, `ready_for_traffic=false`).
-- A rota pública `https://veroguides.com/young-inventors/` retorna `404` no Cloudflare Pages e existe divergência de typo (`young-inventions` vs `young-inventors`) registrada no `successUrl` de `STRIPE_CHECKOUT.json` / `kit_manifest.json` que precisa ser auditada antes de liberar tráfego.
+- O piloto `young-inventors` encontra-se pausado em `S05.4_READY_FOR_TRAFFIC` (`approved_by=null`, `ready_for_traffic=false`), aguardando apenas aprovação humana explícita.
+- Todas as rotas públicas em `https://veroguides.com/young-inventors/`, páginas legais e o redirect pós-compra do Payment Link `plink_1UibL3EWgMF5GJUk2hdmyVSS` (`https://veroguides.com/young-inventors/obrigado.html`) foram verificados em produção com `HTTP 200` e sem segredos hardcoded.
