@@ -4,7 +4,7 @@
  *
  * Consulta sem abrir navegador e sem expor segredos:
  *   1. Meta Ads (Graph API v21.0 — contas, campanhas, gasto, cliques, IC, vendas, CPA)
- *   2. Google Ads (auditoria de credenciais API + estado registrado da conta 1869017660 / campanha 24594921494)
+ *   2. Google Ads (auditoria de credenciais API + estado registrado da conta 9785848172 / CA01 - BRL - Global; MCC 2424787811; CA02 1869017660 isolada)
  *   3. TikTok Ads (auditoria de credenciais Marketing API v2.0 + Events API + conta 7715388892853321729)
  *   4. Saúde do Funil ao vivo (veroguides.com/young-inventors/ + /api/stripe-webhook)
  *
@@ -15,10 +15,19 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getContaSimplesBalance } from './conta_simples_api.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const envPath = path.join(__dirname, '.env');
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+const WORKSPACE_ROOT = path.resolve(PROJECT_ROOT, '..');
+const PARENT_ENV_PATHS = [
+  path.join(WORKSPACE_ROOT, '.env'),
+  path.join(PROJECT_ROOT, '.env'),
+  envPath,
+  path.resolve(process.cwd(), '.env')
+].filter((value, index, array) => array.indexOf(value) === index);
 const jsonMode = process.argv.includes('--json');
 
 function loadEnv(filePath) {
@@ -40,7 +49,15 @@ function loadEnv(filePath) {
   return map;
 }
 
-const env = loadEnv(envPath);
+// Cascata .env somente leitura; sem sobrescrever process.env. Ordem listada; primeiro arquivo vence entre arquivos.
+const loadedEnv = {};
+for (const envFile of PARENT_ENV_PATHS) {
+  const parsed = loadEnv(envFile);
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!Object.prototype.hasOwnProperty.call(loadedEnv, key)) loadedEnv[key] = value;
+  }
+}
+const env = { ...loadedEnv, ...process.env };
 
 function getAction(actions = [], types = []) {
   for (const t of types) {
@@ -54,22 +71,44 @@ async function fetchMetaRows() {
   const token = env.META_ACCESS_TOKEN;
   const accountId = 'act_898705452000785';
   if (!token) {
-    return [{ origem: 'META', conta: accountId, campanha: '-', status: 'NO_TOKEN', gasto: 0, cliques: 0, checkouts: 0, vendas: 0, cpa: '-' }];
+    return {
+      rows: [{ origem: 'META', conta: accountId, campanha: '-', status: 'NO_TOKEN', gasto: 0, cliques: 0, checkouts: 0, vendas: 0, cpa: '-' }],
+      metaAccount: null
+    };
   }
 
   const headers = { Authorization: `Bearer ${token}` };
   const [accRes, campRes, insRes] = await Promise.all([
-    fetch(`https://graph.facebook.com/v21.0/${accountId}?fields=id,name,currency,account_status`, { headers }).then((r) => r.json()).catch(() => ({})),
+    fetch(`https://graph.facebook.com/v21.0/${accountId}?fields=id,name,currency,account_status,disable_reason,balance,spend_cap,amount_spent,is_prepay_account`, { headers }).then((r) => r.json()).catch(() => ({})),
     fetch(`https://graph.facebook.com/v21.0/${accountId}/campaigns?fields=id,name,status,effective_status&limit=15`, { headers }).then((r) => r.json()).catch(() => ({})),
     fetch(`https://graph.facebook.com/v21.0/${accountId}/insights?level=campaign&date_preset=maximum&fields=campaign_id,spend,clicks,actions&limit=15`, { headers }).then((r) => r.json()).catch(() => ({}))
   ]);
 
   const accName = accRes.name || accountId;
+  const accountStatus = accRes.account_status ?? null;
+  const disableReason = accRes.disable_reason ?? null;
+  const active = accountStatus === 1 || accountStatus === '1';
+  const disableReasonSet = disableReason != null && disableReason !== 0 && disableReason !== '0' && disableReason !== '';
+  const metaAccount = {
+    id: accRes.id ?? accountId,
+    name: accName,
+    currency: accRes.currency ?? null,
+    account_status: accountStatus,
+    disable_reason: disableReason,
+    active,
+    unsettled: !active || disableReasonSet,
+    balance: accRes.balance ?? null,
+    spend_cap: accRes.spend_cap ?? null,
+    amount_spent: accRes.amount_spent ?? null,
+    is_prepay_account: accRes.is_prepay_account ?? null,
+    note: 'account_status=1/disable_reason=0 nao prova billing bancario; balance/spend_cap/amount_spent brutos nao sao caixa livre'
+  };
+
   const insightsByCamp = new Map();
   for (const row of insRes.data || []) insightsByCamp.set(row.campaign_id, row);
 
   const relevant = (campRes.data || []).filter((c) => /Young|VeroGuides/i.test(c.name || ''));
-  return relevant.map((c) => {
+  const rows = relevant.map((c) => {
     const ins = insightsByCamp.get(c.id) || {};
     const spend = Number(ins.spend || 0);
     const clicks = Number(ins.clicks || 0);
@@ -88,6 +127,8 @@ async function fetchMetaRows() {
       cpa
     };
   });
+
+  return { rows, metaAccount };
 }
 
 async function fetchGoogleStatus() {
@@ -95,9 +136,9 @@ async function fetchGoogleStatus() {
   const clientSecret = env.GOOGLE_ADS_CLIENT_SECRET || env.YOUTUBE_CLIENT_SECRET || '';
   const refreshToken = env.GOOGLE_ADS_REFRESH_TOKEN || '';
   const developerToken = env.GOOGLE_ADS_DEVELOPER_TOKEN || '';
-  const customerId = String(env.GOOGLE_ADS_CUSTOMER_ID || '1869017660').replace(/\D/g, '');
+  const customerId = String(env.GOOGLE_ADS_CUSTOMER_ID || '9785848172').replace(/\D/g, '');
   const loginCustomerId = String(env.GOOGLE_ADS_LOGIN_CUSTOMER_ID || '').replace(/\D/g, '');
-  const tagId = env.GOOGLE_ADS_ID || 'AW-332356957';
+  const tagId = env.GOOGLE_ADS_ID || 'AW-18614436361';
 
   const missing = [];
   if (!clientId) missing.push('GOOGLE_ADS_CLIENT_ID');
@@ -261,21 +302,26 @@ async function fetchFunnelHealth() {
   };
 }
 
-const [metaRows, google, tiktok, funnel] = await Promise.all([
+const [metaResult, google, tiktok, funnel, contaSimples] = await Promise.all([
   fetchMetaRows(),
   fetchGoogleStatus(),
   fetchTikTokStatus(),
-  fetchFunnelHealth()
+  fetchFunnelHealth(),
+  getContaSimplesBalance({ env: { ...env, ...process.env } })
 ]);
 
+const metaRows = metaResult.rows || [];
+const metaAccount = metaResult.metaAccount || null;
 const rows = [...metaRows, ...(google.rows || [google.row]), tiktok.row];
 
 if (jsonMode) {
-  console.log(JSON.stringify({ checkedAt: new Date().toISOString(), rows, google, tiktok, funnel }, null, 2));
+  console.log(JSON.stringify({ checkedAt: new Date().toISOString(), rows, metaAccount, google, tiktok, funnel, contaSimples }, null, 2));
 } else {
   console.log('\n=== STATUS UNIFICADO MULTI-PLATAFORMA (API + FUNIL) ===\n');
   console.table(rows);
+  console.log('Meta conta:', JSON.stringify(metaAccount));
   console.log('Funil veroguides.com:', JSON.stringify(funnel));
+  console.log('Conta Simples (GET somente leitura):', JSON.stringify(contaSimples));
   console.log('Google Ads API pendente no .env:', google.missingEnvKeys.length ? google.missingEnvKeys.join(', ') : 'PRONTO');
   console.log('TikTok Marketing API pendente no .env:', tiktok.missingEnvKeys.length ? tiktok.missingEnvKeys.join(', ') : 'PRONTO');
   console.log('TikTok Events API (server-side CompletePayment):', tiktok.eventsApiConfigured ? 'ATIVO' : 'AUSENTE');
