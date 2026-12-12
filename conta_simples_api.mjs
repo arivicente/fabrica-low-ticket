@@ -275,5 +275,29 @@ export async function getContaSimplesBalance(options = {}) {
   }
 }
 
+export async function getContaSimplesJson(endpoint, options = {}) {
+  const env = options.env ?? { ...loadEnv(MOTOR_ENV_PATH), ...process.env };
+  const baseUrl = resolveBaseUrl(env);
+  const cleanEndpoint = String(endpoint || '').startsWith('/') ? String(endpoint) : `/${endpoint}`;
+  const targetUrl = `${baseUrl}${cleanEndpoint}`;
+  const auth = await getAccessToken(env, baseUrl);
+  if (!auth.token) {
+    return { ok: false, httpStatus: auth.oauthHttpStatus ?? null, error: 'oauth_failed' };
+  }
+  const headers = {
+    Authorization: `Bearer ${auth.token}`,
+    'Content-Type': 'application/json',
+    'User-Agent': userAgent(env),
+    ...signRfc9421(env, 'GET', targetUrl, auth.token)
+  };
+  try {
+    const res = await fetch(targetUrl, { method: 'GET', headers });
+    const body = await res.json().catch(() => ({}));
+    return { ok: res.ok, httpStatus: res.status, endpoint: cleanEndpoint, data: body };
+  } catch (e) {
+    return { ok: false, httpStatus: null, endpoint: cleanEndpoint, error: 'network_error' };
+  }
+}
+
 async function main() { console.log(JSON.stringify(await getContaSimplesBalance(), null, 2)); }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) await main();
